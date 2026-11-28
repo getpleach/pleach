@@ -1,0 +1,260 @@
+# Pleach — Design Notes (v0)
+
+> Status: **draft**, output of the initial design discussion (2026-11-28).
+> Purpose: hand-off document to continue the work in Claude Code from this repository.
+> Everything marked **(proposed)** is a starting point, not a decision.
+
+---
+
+## 1. Context
+
+Pleach is a personal project. It started from an experiment (Rootology, a small Java project) that showed that a coding agent produces good code when it gets the **right inputs** and the **right guardrails**. Pleach turns those strategies into something **structured and reusable**.
+
+- Name: *pleaching* is the gardening technique of weaving branches along a frame so a plant only grows in the intended shape.
+- Registries:
+  - npm: org `getpleach`, package `@getpleach/cli@0.0.1` (placeholder). The unscoped name `pleach` is blocked by npm (too similar to `preact`). Org `pleachhq` is kept as a reserve.
+  - GitHub: org `getpleach`, repo `getpleach/pleach`.
+  - Maven Central: namespace not claimed yet (`io.github.<user>` via the Central portal, or a custom domain later).
+- Team: the author plus one upcoming collaborator. Both use Claude Code, but the tool must be **agent-agnostic**.
+- License: MIT ("The Pleach Authors").
+
+## 2. Goal and scope
+
+**Goal:** a framework to run **coding agents** (agents that write code *on* a project) in a trusted way.
+
+**Trust is not confidence in the model. Trust is output that is cheap to verify.**
+
+In scope:
+- Agents that write, refactor and test code (Claude Code, Copilot CLI, Goose, OpenCode, ...).
+
+Out of scope (explicitly):
+- Agents that run *inside* a product at runtime (e.g. validating a domain agent's answers with ontologies/SHACL). Same "generate → validate → correct" shape, but different tools and timing. May become a separate project later.
+
+Design constraints:
+- **Size-agnostic:** a required core plus optional modules.
+- **Language-agnostic:** an abstract layer of slots, with per-language bindings.
+- **Agent-agnostic:** guarantees are enforced outside the agent; adapters only accelerate.
+- **IDE-agnostic:** nothing depends on the editor; the devcontainer guarantees the same environment whatever IDE each person uses (VS Code, IntelliJ, Zed, ...).
+
+## 3. Principles
+
+1. **The pyramid (after Lauren Tan, "poteto").** Invest in the agent's environment in this order of leverage:
+   1. Codebase design (APIs, architecture, types): the agent copies what it sees.
+   2. Static analysis (compiler, types, lint, architecture rules, tests, CI): deterministic, constrains the agent without asking.
+   3. Verification (runtime, property-based, formal where it pays off): also checks that the agent understood the intent.
+   4. Prose (`AGENTS.md`, rules, skills): needs judgment to be applied; a finishing touch, never the foundation.
+   5. Human review: the most expensive layer; anything repeated here must move up.
+2. **Ratchet.** Every correction that repeats becomes a check. Rules only get stricter.
+3. **Constraints over prose.** Do not ask the agent to write good code; make bad code fail.
+4. **One `verify`, everywhere.** The same deterministic gates run in the agent loop, in pre-commit, in CI and as support for pull request review. Human reviewers get the same formalized criteria, and keep only the judgment that cannot be formalized.
+5. **Executable intent.** Specs that cannot drift: acceptance criteria are tests.
+6. **Measured, not felt.** Evals are by design and quantitative.
+7. **Secure by default.** Least privilege, sandboxed, protected paths.
+8. **Don't automate a bad loop.** Improve the inner loop (gates, rules) before adding outer automation (decision layer, autonomy).
+9. **Rules mining needs a human.** Patterns extracted from an existing codebase converge to its average, tech debt included. Extraction is fine; promotion to a rule requires human validation and becomes a check, not prose.
+
+## 4. Architecture overview
+
+```
+pleach/
+├── core/          # method, slot contracts, config & run-log schemas (language/agent-agnostic)
+├── bindings/
+│   ├── java/      # fills slots for Java (Gradle/Maven)
+│   └── react/     # fills slots for TypeScript/React
+├── adapters/
+│   ├── claude-code/
+│   └── null/      # AGENTS.md + git hooks only: proves the core stands on its own
+├── template/      # Copier template to install Pleach into a project
+├── bench/         # eval benchmark: tasks, hidden tests, runner
+└── docs/
+```
+**(proposed)**
+
+### 4.1 Required core
+
+- `verify` contract: a single entry point, same everywhere.
+- Minimal `AGENTS.md` (source of truth for instructions; agent-specific files import it).
+- Perimeter: isolated branch/worktree, devcontainer sandbox, protected paths.
+- Risk tiers (T0/T1/T2).
+- Ratchet process.
+- Context hygiene (hand-off files, fresh contexts, thresholds).
+- Security slots (secrets, SAST).
+- Run log (machine-readable record of each agent run).
+
+### 4.2 Optional modules
+
+| Module | When it pays off |
+|---|---|
+| Executable specs (Gherkin) | features with business rules; T1/T2 tasks |
+| Mutation testing | when tests are written by agents (almost always) |
+| Property-based testing | rich invariants, parsers, calculations |
+| Domain DSLs | well-bounded domains with many rules |
+| Code graph / impact analysis | larger codebases |
+| Decision layer | when the volume of T1 decisions makes human routing a bottleneck |
+| Eval benchmark | before changing framework config, prose or agent |
+
+## 5. Risk tiers
+
+| Tier | Examples | Autonomy |
+|---|---|---|
+| T0 | tests, docs, refactoring covered by tests | merge after green gates |
+| T1 | feature inside an existing module | gates + independent agent review + human glance at the diff |
+| T2 | schema, public APIs, security, new dependencies, CI/gate changes | agent proposes, human decides |
+
+Tier classification should itself become deterministic where possible (e.g. touched paths, impact analysis, dependency changes).
+
+## 6. Slots (abstract layer) — (proposed)
+
+A **slot** is a capability with a contract: a command, an exit code and a report format (JUnit XML, SARIF or JSON). Bindings fill slots. An unfilled slot is **visible**, never silent.
+
+Slot status values: `native` (language binding), `generic` (language-agnostic tool), `prose-only` (covered only by instructions), `empty`.
+
+| Slot | Core? | Java binding | React/TS binding | Generic fallback |
+|---|---|---|---|---|
+| format | yes | Spotless | Prettier | — |
+| static-analysis | yes | Error Prone, Checkstyle | ESLint, `tsc --strict` | Semgrep |
+| architecture-rules | yes | ArchUnit | dependency-cruiser, eslint-plugin-boundaries | ast-grep |
+| unit-tests | yes | JUnit | Vitest + Testing Library | — |
+| secrets | yes | gitleaks | gitleaks | gitleaks |
+| sast | yes | Semgrep | Semgrep | Semgrep |
+| executable-spec | optional | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
+| mutation | optional | PIT | Stryker | — |
+| property-tests | optional | jqwik | fast-check | — |
+| runtime-verification | optional | integration tests | Playwright (screenshots, traces, a11y) | — |
+| visual | binding-specific | — | Playwright visual comparisons | — |
+
+Notes:
+- Some slots exist only in some bindings (e.g. `visual`). The abstraction must allow binding-specific slots rather than forcing empty ones elsewhere.
+- Develop **two bindings from the start** (Java and React): an abstraction designed from a single implementation is usually that implementation in disguise.
+
+### `verify` contract — (proposed)
+
+- `pleach verify [--slot <name>] [--changed-only] [--format text|json]`
+- Exit codes: `0` all required slots pass, `1` at least one failure, `2` misconfiguration.
+- Writes a report per slot plus an aggregated `run.json`.
+- Until a CLI exists, `verify` can be a script with the same contract.
+
+## 7. Agent-agnostic enforcement
+
+Rule: **the agent accelerates, it does not guarantee.** Every guarantee must hold even with an agent that ignores all instructions.
+
+| Guarantee | Enforced by (agnostic) | Agent adapter adds |
+|---|---|---|
+| Quality gates | `verify` in git hooks (pre-commit, pre-push) and CI | agent hook after each edit (faster loop) |
+| Protected paths | read-only mounts in the devcontainer + CODEOWNERS | agent permissions as early warning |
+| Sandbox & network | devcontainer with network allowlist | — |
+| Canary | commit trailer checked by `verify` | — |
+| Hand-off & context | `plan.md` / `progress.md` in the repo | subagents, compaction |
+| Instructions | `AGENTS.md` | `CLAUDE.md` importing it, Copilot instructions, `.goosehints` |
+| Reusable knowledge | Markdown in the repo | agent-native skills |
+| External tools | pinned MCP servers configured in the repo | — |
+
+Each adapter declares the capabilities it covers; `pleach doctor` shows what is active and what falls back to the agnostic layer.
+
+Start with: a full Claude Code adapter + a `null` adapter (AGENTS.md + git hooks only).
+
+## 8. Specs and domain
+
+### Spec-driven, made executable
+1. A human writes or approves the `.feature` file (Gherkin).
+2. The agent implements until the scenarios pass.
+3. Mutation testing checks the tests are not hollow.
+4. Hidden acceptance tests (holdout) the agent never sees protect against optimizing for the visible tests.
+
+Spec weight scales with tier: T0 none, T1 short, T2 full and human-reviewed. Prose specs are ephemeral: they live for the task and survive only as tests and ADRs.
+
+### Encoding the domain (for coding agents)
+- Strongest encoding is the code itself: value objects, invariants in constructors, sealed types, "make illegal states unrepresentable".
+- **Small DSLs per bounded context**, not one monolithic DSL (a big DSL drifts into a general-purpose language and loses its constraining power).
+- Prefer **internal DSLs** first (typed, compiler-validated, models know the host language). External DSLs (grammar + parser) only when expressiveness demands it; then grammar and examples must be in context.
+- Constrained decoding is a generation-time constraint and needs control of inference (local models, providers accepting grammars). Validate-after (parser/type checker) works with any agent and is the default.
+- Development rules are encoded as checks (architecture rules, lint), not as a knowledge graph of rules.
+
+## 9. Code graph — optional
+
+- Value: fewer tokens for navigation and, above all, **impact analysis** (which tests to run, deterministic tier classification).
+- Limits: describes what *is*, not what *should be* (accelerates copying existing patterns). Static graphs miss DI, AOP proxies, reflection and events; cross-service calls over HTTP are usually invisible.
+- Trust: prefer project-scoped, reviewed configuration over installers that write global config and auto-approve tools.
+
+## 10. Decision layer — optional
+
+Can reduce human-in-the-loop to exceptions, under three conditions:
+1. Decides on **deterministic signals** (gate results, mutation score, diff size, impact, tier), not opinions about code quality.
+2. Can only be **stricter** than the gates: gates have veto power; the layer only routes what already passed. Irreversible actions stay human. Humans write the policy; the layer applies it.
+3. Trust is **earned with data**: run in **shadow mode** (layer proposes, human decides, agreement is logged), grant autonomy per category where agreement is high, then monitor reverts and escapes.
+
+Start with a **rule-based policy**; add a model (e.g. Jev) only for the grey zone the rules route to humans.
+
+## 11. Context degradation
+
+- Primary defense is structural: anything that matters is enforced by `verify`, so it survives the agent forgetting it.
+- Fresh contexts: one task per session; subagents for exploration and review.
+- Hand-off files (`plan.md`, `progress.md`) allow restarting from zero without losing state.
+- Explicit thresholds (iterations, context usage) to stop and restart from the hand-off.
+- Canary (detector, not prevention): make it deterministic, e.g. a required commit trailer checked by `verify`.
+
+## 12. Evals — by design
+
+No qualitative or subjective evaluation as a primary signal.
+
+1. **Per task:** `verify` + hidden acceptance tests.
+2. **Framework benchmark:** a fixed suite of tasks, each with a spec and hidden tests, run across configurations (core only, core + Gherkin, ...), agents and adapters. Multiple runs per task (agents are non-deterministic). Metrics in a JSON run log:
+   - pass rate on hidden tests;
+   - mutation score;
+   - gate violations;
+   - iterations and tokens;
+   - human interventions;
+   - later reverts.
+3. **Prose as code:** any change to `AGENTS.md`, skills or adapters reruns the benchmark; a regression blocks the change.
+
+LLM-as-judge: secondary signal only, with a rubric, calibrated against human labels. Decision-layer agreement in shadow mode is also an eval metric.
+
+## 13. Security by design
+
+- Sandbox: devcontainer, network allowlist, no secrets in the agent environment.
+- **Protected paths:** gates, CI config, acceptance/hidden tests and framework config are not writable by the agent (this also protects the evals).
+- Dependencies: a new dependency is always T2; lockfiles; supply-chain scanning; watch for hallucinated package names (slopsquatting).
+- `secrets` and `sast` slots are part of the core.
+- Untrusted input (issue text, repo content, tool output) may contain prompt injection.
+- MCP servers and tools: pinned versions, reviewed configuration.
+
+## 14. Distribution and collaboration
+
+- **Everything that matters lives in the repo and CI**, nothing only in a personal agent config. Personal preferences stay in git-ignored local files.
+- Layers:
+  1. Framework monorepo (this repo).
+  2. Installation into a project via a **Copier** template (supports `copier update`, so projects receive framework changes as reviewable diffs).
+  3. Bindings as native packages (Gradle/Maven plugin for Java; npm packages under `@getpleach/*` for React presets).
+  4. Thin agent adapters (Claude Code plugin from a git repo).
+  5. **Devcontainer** = sandbox + identical environment for both humans and agents.
+- Project pins the Pleach version; upgrades are PRs that run the benchmark.
+- CODEOWNERS on gates, CI and acceptance tests: changes need the other person's review. New ratchet rules are shared decisions.
+- `pleach doctor` is the first command a new collaborator runs.
+- Timing: start with monorepo + Copier + devcontainer + `verify` as a script. Build the CLI and native packages when a second real project shows what actually repeats.
+
+## 15. Open questions
+
+- Config file format and name (`pleach.yaml`?) and its schema.
+- Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
+- Which project is the first pilot (Rootology is not necessarily the target).
+- Benchmark tasks: where they come from and how hidden tests are kept hidden from the agent.
+- Maven namespace (`io.github.<user>` vs custom domain).
+- Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
+
+## 16. Suggested next steps
+
+1. Add `AGENTS.md` (+ `CLAUDE.md` importing it) for this repo itself — dogfooding.
+2. Write `core/slots.md`: slot list, contract, status values.
+3. Define the `run.json` and config schemas.
+4. Implement `verify` as a script for a tiny Java sample and a tiny React sample (two bindings from day one).
+5. Devcontainer with network allowlist and read-only protected paths.
+6. Claude Code adapter (hook running `verify` after edits) and `null` adapter.
+7. First benchmark: 3–5 small tasks with hidden tests; run core-only vs core + Gherkin.
+
+## 17. References
+
+- Lauren Tan (poteto), "All Code Is Slop (Except Mine)" — AI Engineer Code Summit (the pyramid; every correction becomes a check).
+- Unmesh Gundecha, "DSLs Enable Reliable Use of LLMs" — martinfowler.com.
+- Frank Coyle, "Why Do Agentic Systems Require Ontologies?" (runtime validation; out of scope here, kept as background).
+- Addy Osmani, "Agentic Code Quality" (quality lives in the constraints around agents).
+- CodeGraph (colbymchenry/codegraph) — pre-indexed code knowledge graph over MCP.
