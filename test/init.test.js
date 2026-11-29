@@ -132,3 +132,24 @@ test('init on Maven with PMD: static-analysis reads a SARIF directory; hints for
     report: { format: 'sarif', path: '.pleach/reports/static-analysis/' },
   });
 });
+
+test('init on Maven with PIT: an on-demand mutation slot, with a hint when PIT writes no flat XML', () => {
+  const dir = tmp();
+  const pom = (config) => fs.writeFileSync(path.join(dir, 'pom.xml'), `<project><artifactId>pitest-maven</artifactId>${config}</project>`);
+  pom('<outputFormats><param>HTML</param></outputFormats>');
+  let r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /mutation\s+native\s+PIT needs <outputFormats><param>XML<\/param>/);
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  pom('<outputFormats><param>XML</param></outputFormats><timestampedReports>false</timestampedReports>');
+  r = init(dir);
+  assert.doesNotMatch(r.stdout, /PIT needs/);
+  const { slots } = read(dir);
+  assert.deepStrictEqual(Object.keys(slots).at(-1), 'mutation');
+  assert.strictEqual(slots.mutation.run, 'on-demand');
+  assert.strictEqual(slots.mutation.required, true);
+
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project/>');
+  assert.ok(!('mutation' in (init(dir), read(dir)).slots), 'no PIT, no mutation slot');
+});

@@ -40,7 +40,7 @@ Each slot in a project has exactly one status:
 | `secrets` | yes | SARIF | gitleaks | gitleaks | gitleaks |
 | `sast` | yes | SARIF | Semgrep | Semgrep | Semgrep |
 | `executable-spec` | optional | JUnit XML | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
-| `mutation` | optional | JSON (score, survived mutants) | PIT | Stryker | — |
+| `mutation` | optional, on demand | JSON (score, survived mutants) | PIT | Stryker | — |
 | `property-tests` | optional | JUnit XML | jqwik | fast-check | — |
 | `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
 | `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
@@ -54,6 +54,7 @@ Some slots exist only in some bindings (e.g. `visual`). A binding may declare ex
 `pleach verify [--slot <name>] [--changed-only] [--format text|json]` runs the slots and aggregates their results:
 
 - exit `0`: all required slots pass; `1`: at least one failure; `2`: misconfiguration;
+- an `on-demand` slot (e.g. `mutation`, too slow for every commit) runs only with `--slot <name>`; git hooks and the agent loop run plain `verify`, so they skip it;
 - one report (file or directory) per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).
 
 Until the CLI exists, `verify` can be a script with the same contract.

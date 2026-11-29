@@ -101,7 +101,7 @@ function slots() {
     }
     if (hints[name]) problemsHere.push(hints[name]);
     if (problemsHere.length) bad(`${line}${problemsHere.join('; ')}`);
-    else ok(`${line}${tool}`);
+    else ok(`${line}${tool}${slot.run === 'on-demand' ? ` (on demand: verify --slot ${name})` : ''}`);
   }
   const ignored = spawnSync('git', ['check-ignore', '-q', `${reportsDir}/`], { cwd: project }).status === 0;
   if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);

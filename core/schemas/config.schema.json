@@ -50,6 +50,10 @@
           "description": "Whether a failure fails verify. Core slots are always required; optional slots default to false.",
           "type": "boolean"
         },
+        "run": {
+          "description": "always (default) or on-demand: an on-demand slot (e.g. slow mutation testing) runs only when named with verify --slot. Core slots always run.",
+          "enum": ["always", "on-demand"]
+        },
         "command": {
           "description": "Non-interactive command. Exit 0 pass, 1 failures, 2 misconfiguration.",
           "type": "string",

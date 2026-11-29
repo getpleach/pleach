@@ -114,6 +114,32 @@
           <targetDirectory>${project.basedir}/.pleach/reports/static-analysis</targetDirectory>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>org.pitest</groupId>
+        <artifactId>pitest-maven</artifactId>
+        <version>1.30.2</version>
+        <dependencies>
+          <dependency>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-junit5-plugin</artifactId>
+            <version>1.2.3</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <targetClasses>
+            <param>dev.pleach.sample.*</param>
+          </targetClasses>
+          <excludedTestClasses>
+            <param>dev.pleach.sample.ArchitectureTest</param>
+          </excludedTestClasses>
+          <outputFormats>
+            <param>XML</param>
+          </outputFormats>
+          <timestampedReports>false</timestampedReports>
+          <!-- A surviving mutant means a test does not check what the code does. -->
+          <mutationThreshold>100</mutationThreshold>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>

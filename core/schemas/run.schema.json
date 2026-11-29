@@ -96,6 +96,7 @@
           "description": "pass/fail/error from the exit code; not-run for prose-only/empty slots or slots skipped by --slot.",
           "enum": ["pass", "fail", "error", "not-run"]
         },
+        "run": { "description": "Set on an on-demand slot that was skipped (outcome not-run); it does not decide the result.", "const": "on-demand" },
         "exitCode": { "type": "integer" },
         "durationMs": { "type": "integer", "minimum": 0 },
         "report": {

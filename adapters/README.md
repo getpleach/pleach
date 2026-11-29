@@ -44,4 +44,4 @@ Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude
 - A pinned version must be published on npm for the hooks to run.
 - Git hooks check the working tree, not only the staged changes.
 - One project (`pleach.json`) per git repository.
-- `verify` runs in full on every commit, push and Stop: there is no `--changed-only` yet.
+- `verify` runs every slot except the `on-demand` ones on every commit, push and Stop: there is no `--changed-only` yet.

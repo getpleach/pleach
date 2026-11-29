@@ -147,3 +147,26 @@ test('a report directory must be a build output: not the project, nothing tracke
     assert.ok(fs.existsSync(path.join(dir, 'src', 'keep.json')), `${p}: nothing deleted`);
   }
 });
+
+test('an on-demand slot runs only when named with --slot, and does not decide otherwise', () => {
+  // Required and failing: it must not fail a plain verify, only a verify that asks for it.
+  const dir = project({ mutation: { ...slot(1, 'mutation'), required: true, run: 'on-demand' } });
+  let { code, run, stdout } = verify(dir);
+  assert.strictEqual(code, 0);
+  assert.deepStrictEqual(run.slots.at(-1), { name: 'mutation', status: 'native', required: true, outcome: 'not-run', run: 'on-demand' });
+  assert.match(stdout, /mutation\s+not run \(on-demand\)/);
+  assert.ok(!fs.existsSync(path.join(dir, '.pleach', 'reports', 'mutation.json')), 'it did not run');
+
+  ({ code, run } = verify(dir, '--slot', 'mutation'));
+  assert.strictEqual(code, 1);
+  assert.deepStrictEqual(run.slots.map((s) => [s.name, s.outcome]), [['mutation', 'fail']]);
+});
+
+test('run: on-demand is refused on a core slot and must be a known value', () => {
+  for (const [name, run, message] of [['unit-tests', 'on-demand', /core slots always run/], ['mutation', 'sometimes', /run must be one of always, on-demand/]]) {
+    const dir = project({ [name]: { ...slot(0, name), run } });
+    const { code, stderr } = verify(dir);
+    assert.strictEqual(code, 2);
+    assert.match(stderr, message);
+  }
+});

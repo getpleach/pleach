@@ -31,6 +31,13 @@
       "status": "generic",
       "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
       "report": { "format": "sarif" }
+    },
+    "mutation": {
+      "status": "native",
+      "required": true,
+      "run": "on-demand",
+      "command": "node \"$PLEACH_BINDINGS/java/pit-report.js\" .pleach/reports/mutation.json",
+      "report": { "format": "json" }
     }
   }
 }
