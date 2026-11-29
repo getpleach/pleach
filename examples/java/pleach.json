@@ -15,12 +15,12 @@
     "architecture-rules": {
       "status": "native",
       "command": "mvn -q -B test -Dtest=ArchitectureTest",
-      "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.ArchitectureTest.xml" }
+      "report": { "format": "junit-xml", "path": "target/surefire-reports/" }
     },
     "unit-tests": {
       "status": "native",
-      "command": "mvn -q -B test -Dtest=GreeterTest",
-      "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.GreeterTest.xml" }
+      "command": "mvn -q -B test -Dtest='!ArchitectureTest'",
+      "report": { "format": "junit-xml", "path": "target/surefire-reports/" }
     },
     "secrets": {
       "status": "generic",

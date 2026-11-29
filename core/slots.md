@@ -12,7 +12,7 @@ Every slot, whatever fills it, exposes:
 |---|---|
 | Command | a single command that runs the check non-interactively |
 | Exit code | `0` pass, `1` the check found failures, `2` misconfiguration (tool missing, bad config) (mirrors `verify`) |
-| Report | a machine-readable file in one of: JUnit XML, SARIF, JSON |
+| Report | a machine-readable file in one of: JUnit XML, SARIF, JSON; or a directory of such files (e.g. one JUnit file per test class) |
 
 The exit code decides pass/fail; the report explains it. A slot whose exit code and report disagree is a misconfiguration.
 
@@ -54,7 +54,7 @@ Some slots exist only in some bindings (e.g. `visual`). A binding may declare ex
 `pleach verify [--slot <name>] [--changed-only] [--format text|json]` runs the slots and aggregates their results:
 
 - exit `0`: all required slots pass; `1`: at least one failure; `2`: misconfiguration;
-- one report per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).
+- one report (file or directory) per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).
 
 Until the CLI exists, `verify` can be a script with the same contract.
 

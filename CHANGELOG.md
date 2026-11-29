@@ -4,7 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
-- `pleach init [--binding java|react] [dir]`: writes a starting `pleach.json`, pinned to the running version. Detects Maven (`pom.xml`) or npm (`package.json`) and fills each slot whose tool is already configured; the others are `empty`, with a hint on what to add. It never changes other project files and never overwrites `pleach.json`.
+- `pleach init [--binding java|react] [dir]`: writes a starting `pleach.json`, pinned to the running version. Detects Maven (`pom.xml`) or npm (`package.json`) and fills each slot whose tool is already configured; the others are `empty`, with a hint on what to add. It never changes other project files and never overwrites `pleach.json`. On Maven, `architecture-rules` runs the classes that import ArchUnit and `unit-tests` every other test class.
+- A slot report can be a directory (`"path": "target/surefire-reports/"`): `verify` empties it before the slot and needs at least one report in it. Java projects with many test classes now work (#24).
 
 ## 0.1.0-beta.1
 
