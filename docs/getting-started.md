@@ -1,0 +1,146 @@
+# Getting started
+
+From an existing Maven or npm project to a green `pleach verify`, then the same check on every commit, in the agent loop and in CI.
+
+Reference: slots and their contract in [`core/slots.md`](../core/slots.md); `pleach.json` and `run.json` in [`core/schemas.md`](../core/schemas.md); adapters in [`adapters/README.md`](../adapters/README.md).
+
+## 1. Prerequisites
+
+- Node >= 22 and git; the project must be a git repository.
+- [gitleaks](https://github.com/gitleaks/gitleaks) and [Semgrep](https://semgrep.dev) on `PATH` (e.g. `brew install gitleaks semgrep`). They fill the `secrets` and `sast` slots.
+- Your build: JDK and Maven, or npm.
+
+Or work inside the [devcontainer](../devcontainer/README.md), which has every tool at a pinned version.
+
+## 2. `pleach init`
+
+From the project root:
+
+```sh
+npx @getpleach/cli@beta init
+```
+
+It writes `pleach.json`, pinned to the exact Pleach version, and prints one line per slot:
+
+```
+  format              empty    add spotless-maven-plugin to pom.xml
+  static-analysis     empty    add maven-checkstyle-plugin with SARIF output ...
+  architecture-rules  empty    add archunit-junit5 and an ArchUnit test
+  unit-tests          native
+  secrets             generic
+  sast                generic
+```
+
+A slot is filled when your project already has its tool; an `empty` slot gets a hint. `init` never changes other files and never overwrites `pleach.json`: to run it again after adding tools, delete `pleach.json` first (or edit it by hand).
+
+Use the version `init` printed from now on (`npx @getpleach/cli@<version> ...`), so every clone, hook and CI job runs the same Pleach.
+
+## 3. Ignore the build outputs
+
+Add to `.gitignore`:
+
+```
+.pleach/
+target/          # Maven
+node_modules/    # npm
+```
+
+`.pleach/reports/` holds the slot reports and `run.json`. Test-report directories (e.g. `target/surefire-reports/`) must be ignored by git, because `verify` empties them before each run; if they are not, `verify` stops with exit `2` and says so.
+
+## 4. Fill the empty slots
+
+`verify` fails until every core slot runs: an `empty` slot is a gap, not a pass. Add the tools from the hints, then delete `pleach.json` and run `init` again. The [samples](../examples) are a complete setup to copy from.
+
+### Java (Maven)
+
+From [`examples/java`](../examples/java):
+
+| Slot | Copy |
+|---|---|
+| `format` | `spotless-maven-plugin` with `<googleJavaFormat/>` (`pom.xml`) |
+| `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif` and `outputFile` `.pleach/reports/static-analysis.sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror` (`pom.xml`) |
+| `architecture-rules` | `archunit-junit5` (test scope) and a test class that imports `com.tngtech.archunit` |
+| `unit-tests` | any other `*Test.java` class (JUnit) |
+
+Error Prone also needs **`.mvn/jvm.config`** (the `--add-exports`/`--add-opens` lines in the sample). Without it the build fails with `An unknown compilation problem occurred`.
+
+`init` puts the ArchUnit classes it finds in the `architecture-rules` command by name; `unit-tests` runs every other class. If you add an ArchUnit class later, add it to both commands in `pleach.json`.
+
+### React / TypeScript (npm)
+
+From [`examples/react`](../examples/react):
+
+| Slot | Copy |
+|---|---|
+| `format` | `prettier` (devDependency), `.prettierignore` |
+| `static-analysis` | `eslint`, `@eslint/js`, `typescript-eslint`, `typescript`; `eslint.config.js`, `tsconfig.json` |
+| `architecture-rules` | `dependency-cruiser` and a Vitest test in `arch/` (`arch/architecture.test.ts`) |
+| `unit-tests` | `vitest`, tests under `src/` |
+
+The sample's architecture test uses Vitest globals: copy **`vitest.config.ts`** too (`globals: true`; `environment: "jsdom"` only if you test components).
+
+## 5. `pleach verify`
+
+```sh
+npx @getpleach/cli@<version> verify
+```
+
+One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Tool output is printed above the summary.
+
+`.pleach/reports/run.json` tells you *which* slot failed; the slot's report tells you *why*:
+
+| Slot | Where to look |
+|---|---|
+| `format` | `.pleach/reports/format.json` lists the unformatted files; fix with `mvn spotless:apply` or `prettier --write .` |
+| `static-analysis`, `secrets`, `sast` | the slot's `.sarif` file in `.pleach/reports/`, and the tool output |
+| Java tests | `target/surefire-reports/`; a compile error shows up as `error` on both test slots |
+| npm tests | `.pleach/reports/<slot>.xml` |
+
+## 6. Run it on every commit and in the agent loop
+
+```sh
+npx @getpleach/cli@<version> install null          # git pre-commit and pre-push hooks
+npx @getpleach/cli@<version> install claude-code   # also a Claude Code Stop hook
+```
+
+Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json`, which you commit. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
+
+`install` warns if the project has no `AGENTS.md`. Agent instructions are part of the core: add one with the build and test commands and the project's rules.
+
+## 7. CI
+
+Run the same `verify` in CI ("one verify, everywhere"). A GitHub Actions job for a Maven project, adapted from this repo's own [`ci.yml`](../.github/workflows/ci.yml) (pin the actions by commit SHA there):
+
+```yaml
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Install gitleaks and Semgrep
+        run: |
+          curl -fsSLo /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
+          python3 -m venv /tmp/semgrep && /tmp/semgrep/bin/pip install --quiet semgrep==1.187.0
+          echo /tmp/semgrep/bin >> "$GITHUB_PATH"
+      - run: npx --yes @getpleach/cli@<version> verify
+```
+
+For npm, replace `setup-java` with `npm ci`.
+
+## Stuck?
+
+[Open an issue](https://github.com/getpleach/pleach/issues/new) with the `verify` output and `.pleach/reports/run.json`.
