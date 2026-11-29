@@ -4,12 +4,12 @@
   "slots": {
     "format": {
       "status": "native",
-      "command": "node ../../bindings/react/prettier-check.js .pleach/reports/format.json",
+      "command": "node \"$PLEACH_BINDINGS/react/prettier-check.js\" .pleach/reports/format.json",
       "report": { "format": "json" }
     },
     "static-analysis": {
       "status": "native",
-      "command": "node ../../bindings/react/eslint-sarif.js .pleach/reports/static-analysis.sarif && (node_modules/.bin/tsc || exit 1)",
+      "command": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis.sarif && (node_modules/.bin/tsc || exit 1)",
       "report": { "format": "sarif" }
     },
     "architecture-rules": {

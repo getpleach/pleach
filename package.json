@@ -10,6 +10,6 @@
   "author": "The Pleach Authors",
   "scripts": { "test": "node --test \"test/*.test.js\"" },
   "bin": { "pleach": "bin/pleach.js" },
-  "files": ["bin/", "README.md", "LICENSE"],
+  "files": ["bin/", "core/", "adapters/", "bindings/", "devcontainer/", "README.md", "LICENSE"],
   "engines": { "node": ">=22" }
 }

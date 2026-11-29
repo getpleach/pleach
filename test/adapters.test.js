@@ -9,7 +9,8 @@ const { slot, project } = require('./helpers');
 const ROOT = path.join(__dirname, '..');
 const INSTALL = path.join(ROOT, 'adapters', 'install.js');
 const STOP_HOOK = path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js');
-const VERIFY = path.join(ROOT, 'core', 'verify.js');
+const BIN = path.join(ROOT, 'bin', 'pleach.js');
+const { version } = require('../package.json');
 
 const install = (adapter, dir) => spawnSync('node', [INSTALL, adapter, dir], { encoding: 'utf8' });
 const git = (dir, ...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' });
@@ -70,7 +71,7 @@ test('claude-code adapter: installs git hooks and merges the Stop hook into sett
   const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.deepStrictEqual(settings.permissions, { allow: ['Bash(ls)'] });
   assert.strictEqual(settings.hooks.Stop.length, 2);
-  assert.match(settings.hooks.Stop[1].hooks[0].command, /stop-hook\.js/);
+  assert.match(settings.hooks.Stop[1].hooks[0].command, /claude-stop-hook/);
   assert.ok(fs.existsSync(path.join(dir, '.git', 'hooks', 'pre-commit')), 'requires the null adapter');
 });
 
@@ -86,7 +87,7 @@ test('claude-code adapter: refuses to overwrite invalid settings', () => {
 test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconfiguration', () => {
   const dir = project();
   const config = path.join(dir, 'pleach.json');
-  const stop = () => spawnSync('node', [STOP_HOOK, VERIFY, config], { input: '{"stop_hook_active":false}', encoding: 'utf8' });
+  const stop = () => spawnSync('node', [STOP_HOOK, config], { input: '{"stop_hook_active":false}', encoding: 'utf8' });
 
   assert.strictEqual(stop().status, 0);
 
@@ -98,4 +99,60 @@ test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconf
 
   fs.writeFileSync(config, '{}');
   assert.strictEqual(stop().status, 1);
+});
+
+// A fake `npx` on PATH: `npx --yes @getpleach/cli@x <args>` runs this checkout's CLI, so pinned
+// hooks can be tested without publishing.
+function fakeNpx() {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pleach-npx-'));
+  fs.writeFileSync(path.join(dir, 'npx'), `#!/bin/sh\n[ "$1" = --yes ] && [ "$2" = "@getpleach/cli@${version}" ] || exit 99\nshift 2\nexec node "${BIN}" "$@"\n`, { mode: 0o755 });
+  return { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+}
+
+const pin = (dir) => {
+  const file = path.join(dir, 'pleach.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), pleach: version }));
+};
+
+test('pinned project: hooks run npx @getpleach/cli@<version>, with no machine-specific paths', () => {
+  const repo = project();
+  // The Pleach project lives in a subdirectory of the git repository.
+  const dir = path.join(repo, 'app');
+  fs.mkdirSync(dir);
+  fs.renameSync(path.join(repo, 'pleach.json'), path.join(dir, 'pleach.json'));
+  fs.renameSync(path.join(repo, 'slot.js'), path.join(dir, 'slot.js'));
+  pin(dir);
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-qm', 'move to app/', '--no-verify');
+
+  assert.strictEqual(install('claude-code', dir).status, 0);
+  const hook = fs.readFileSync(path.join(repo, '.git', 'hooks', 'pre-commit'), 'utf8');
+  assert.match(hook, new RegExp(`npx --yes @getpleach/cli@${version.replace(/\./g, '\\.')} verify`));
+  assert.ok(!hook.includes(ROOT), 'hook has no path to this checkout');
+  assert.ok(fs.existsSync(path.join(dir, '.claude', 'settings.json')), 'shared settings, not settings.local.json');
+  const command = JSON.parse(fs.readFileSync(path.join(dir, '.claude', 'settings.json'), 'utf8')).hooks.Stop[0].hooks[0].command;
+  assert.ok(!command.includes(ROOT), 'Stop hook has no path to this checkout');
+
+  const env = fakeNpx();
+  const commit = (msg) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', msg], { cwd: repo, env, encoding: 'utf8' });
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
+  git(repo, 'add', '-A');
+  assert.strictEqual(commit('passes').status, 0);
+
+  setUnitTests(dir, 1);
+  git(repo, 'add', '-A');
+  assert.notStrictEqual(commit('fails').status, 0);
+  const stop = spawnSync('sh', ['-c', command], { cwd: dir, env: { ...env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
+  assert.strictEqual(stop.status, 2);
+  assert.match(stop.stderr, /unit-tests\s+fail/);
+});
+
+test('pleach CLI dispatches commands and passes exit codes on', () => {
+  const dir = project();
+  const cli = (...args) => spawnSync('node', [BIN, ...args], { cwd: dir, encoding: 'utf8' });
+  assert.strictEqual(cli('verify').status, 0);
+  setUnitTests(dir, 1);
+  assert.strictEqual(cli('verify').status, 1);
+  assert.strictEqual(cli('nope').status, 2);
+  assert.strictEqual(cli('--version').stdout.trim(), version);
 });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // verify: runs a project's slots and writes run.json. Contract: core/slots.md, core/schemas.md.
-// Usage: node core/verify.js [--config pleach.json] [--slot <name>]... [--format text|json]
+// Usage: pleach verify (or node core/verify.js) [--config pleach.json] [--slot <name>]... [--format text|json]
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,6 +13,8 @@ const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', '
 const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
 const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
 const EXIT = { pass: 0, fail: 1, error: 2 };
+// Slot commands reach the binding helpers of the running Pleach through this variable.
+const BINDINGS = path.join(__dirname, '..', 'bindings');
 
 class ConfigError extends Error {}
 
@@ -44,6 +46,10 @@ function loadConfig(file) {
     throw new ConfigError(`cannot read config ${file}: ${e.message}`);
   }
   if (config.version !== 1) throw new ConfigError('config version must be 1');
+  // A pinned project must run with exactly that Pleach: hooks, CI and agents then share one version.
+  if (config.pleach !== undefined && config.pleach !== version) {
+    throw new ConfigError(`${path.basename(file)} pins pleach ${config.pleach}, but this is pleach ${version}`);
+  }
   const slots = config.slots;
   if (!slots || typeof slots !== 'object') throw new ConfigError('config has no slots');
   const missing = CORE.filter((name) => !(name in slots));
@@ -88,7 +94,7 @@ function runSlot(name, slot, root, reportsDir) {
 
   const started = Date.now();
   // Slot output goes to stderr so that --format json keeps stdout clean.
-  const run = spawnSync(slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2] });
+  const run = spawnSync(slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2], env: { ...process.env, PLEACH_BINDINGS: BINDINGS } });
   const exitCode = run.status ?? -1; // null when killed by a signal
   let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
   if (!fs.existsSync(reportFile)) {

@@ -21,7 +21,7 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
   "bindings": ["java"],
   "reportsDir": ".pleach/reports",
   "slots": {
-    "format": { "status": "native", "command": "node ../../bindings/java/spotless-check.js .pleach/reports/format.json", "report": { "format": "json" } },
+    "format": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/spotless-check.js\" .pleach/reports/format.json", "report": { "format": "json" } },
     "static-analysis": { "status": "native", "command": "mvn -q -B checkstyle:check compile", "report": { "format": "sarif" } },
     "architecture-rules": { "status": "native", "command": "mvn -q -B test -Dtest=ArchitectureTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.ArchitectureTest.xml" } },
     "unit-tests": { "status": "native", "command": "mvn -q -B test -Dtest=GreeterTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.GreeterTest.xml" } },
@@ -31,6 +31,8 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
   }
 }
 ```
+
+Optional `"pleach": "x.y.z"` pins the Pleach version: `verify` refuses to run with any other, and `pleach install` writes hooks that run `npx @getpleach/cli@x.y.z`.
 
 Rules the schema enforces:
 

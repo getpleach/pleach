@@ -11,15 +11,15 @@ Two tiny projects, one per binding, that fill all six core slots with real tools
 | `secrets` | gitleaks | gitleaks |
 | `sast` | Semgrep `p/default` | Semgrep `p/default` |
 
-Helpers that turn a tool's output into the slot report live in [`bindings/`](../bindings).
+Helpers that turn a tool's output into the slot report live in [`bindings/`](../bindings); slot commands reach them through `$PLEACH_BINDINGS`, which `verify` sets to the running Pleach's copy.
 
 ## Run
 
 Easiest: inside the devcontainer (`devcontainer/README.md`), which has every tool at the pinned version. Otherwise: Node >= 22, gitleaks, Semgrep (e.g. `brew install gitleaks semgrep`), and for Java JDK 25 and Maven.
 
 ```sh
-cd examples/java && node ../../core/verify.js
-cd examples/react && npm ci && node ../../core/verify.js
+cd examples/java && node ../../bin/pleach.js verify
+cd examples/react && npm ci && node ../../bin/pleach.js verify
 ```
 
 Reports and `run.json` are written to `.pleach/reports/` (git-ignored).

@@ -4,7 +4,7 @@
 
 **Pleach** is a framework for running coding agents in a trusted way. Trust does not come from the model: it comes from output that is cheap to verify.
 
-> ⚠️ Early placeholder release. The framework is being designed; nothing here is usable yet.
+> ⚠️ Pre-beta: usable from a checkout of this repo, not yet from npm (`@getpleach/cli@0.0.1` is a placeholder). See the [v0.1 beta milestone](https://github.com/getpleach/pleach/milestone/1).
 
 ## Principles
 
