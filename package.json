@@ -8,6 +8,7 @@
   "bugs": { "url": "https://github.com/getpleach/pleach/issues" },
   "license": "MIT",
   "author": "The Pleach Authors",
+  "scripts": { "test": "node --test test/" },
   "bin": { "pleach": "bin/pleach.js" },
   "files": ["bin/", "README.md", "LICENSE"],
   "engines": { "node": ">=18" }

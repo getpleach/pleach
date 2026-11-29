@@ -1,0 +1,31 @@
+# Examples
+
+Two tiny projects, one per binding, that fill all six core slots with real tools. They exist to prove the slot contract works for two languages, not as templates.
+
+| Slot | [`java/`](java) (Maven) | [`react/`](react) (npm) |
+|---|---|---|
+| `format` | Spotless (google-java-format) | Prettier |
+| `static-analysis` | Checkstyle (SARIF) + Error Prone, warnings as errors | ESLint (SARIF) + `tsc --strict` |
+| `architecture-rules` | ArchUnit: `domain` must not depend on `app` | dependency-cruiser: same rule |
+| `unit-tests` | JUnit | Vitest + Testing Library |
+| `secrets` | gitleaks (Docker) | gitleaks (Docker) |
+| `sast` | Semgrep `p/default` (Docker) | Semgrep `p/default` (Docker) |
+
+Helpers that turn a tool's output into the slot report live in [`bindings/`](../bindings).
+
+## Run
+
+Requirements: Node >= 18, Docker; for Java also JDK 25 and Maven.
+
+```sh
+cd examples/java && node ../../core/verify.js
+cd examples/react && npm ci && node ../../core/verify.js
+```
+
+Reports and `run.json` are written to `.pleach/reports/` (git-ignored).
+
+## Known limits
+
+- Java tests: each slot points at one test class report (`TEST-<class>.xml`); a project with many test classes needs an aggregated report.
+- Semgrep `p/default` rules come from the Semgrep registry at run time, so they are not pinned; the image is.
+- gitleaks and Semgrep scan `src/` only.

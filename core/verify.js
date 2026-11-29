@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+'use strict';
+// verify: runs a project's slots and writes run.json. Contract: core/slots.md, core/schemas.md.
+// Usage: node core/verify.js [--config pleach.json] [--slot <name>]... [--format text|json]
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync, execFileSync } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
+const { version } = require('../package.json');
+
+const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', 'secrets', 'sast'];
+const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
+const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
+const EXIT = { pass: 0, fail: 1, error: 2 };
+
+class ConfigError extends Error {}
+
+function parseArgs(argv) {
+  const opts = { config: 'pleach.json', slots: [], format: 'text' };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value = () => {
+      if (argv[i + 1] === undefined) throw new ConfigError(`${arg} needs a value`);
+      return argv[++i];
+    };
+    if (arg === '--config') opts.config = value();
+    else if (arg === '--slot') opts.slots.push(value());
+    else if (arg === '--format') opts.format = value();
+    else if (arg === '--changed-only') throw new ConfigError('--changed-only is not implemented yet');
+    else throw new ConfigError(`unknown option '${arg}'`);
+  }
+  if (!['text', 'json'].includes(opts.format)) throw new ConfigError(`--format must be text or json`);
+  return opts;
+}
+
+// shortcut: hand-written checks for the rules verify relies on, not full validation against
+// config.schema.json; upgrade when the CLI can take a schema validator dependency.
+function loadConfig(file) {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new ConfigError(`cannot read config ${file}: ${e.message}`);
+  }
+  if (config.version !== 1) throw new ConfigError('config version must be 1');
+  const slots = config.slots;
+  if (!slots || typeof slots !== 'object') throw new ConfigError('config has no slots');
+  const missing = CORE.filter((name) => !(name in slots));
+  if (missing.length) throw new ConfigError(`core slots must be declared: ${missing.join(', ')}`);
+
+  for (const [name, slot] of Object.entries(slots)) {
+    const where = `slot '${name}'`;
+    if (!STATUSES.includes(slot.status)) throw new ConfigError(`${where}: status must be one of ${STATUSES.join(', ')}`);
+    if (CORE.includes(name) && slot.required === false) throw new ConfigError(`${where}: core slots are always required`);
+    const runnable = slot.status === 'native' || slot.status === 'generic';
+    if (runnable && (typeof slot.command !== 'string' || !slot.command)) throw new ConfigError(`${where}: needs a command`);
+    if (runnable && !(slot.report?.format in EXT)) throw new ConfigError(`${where}: report.format must be one of ${Object.keys(EXT).join(', ')}`);
+    if (!runnable && slot.command) throw new ConfigError(`${where}: a ${slot.status} slot has no command`);
+    if (slot.status === 'prose-only' && !slot.prose) throw new ConfigError(`${where}: prose-only needs 'prose'`);
+    if (slot.status === 'empty' && slot.prose) throw new ConfigError(`${where}: an empty slot has no prose`);
+  }
+  return config;
+}
+
+function gitInfo(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  let commit;
+  try {
+    commit = git('rev-parse', 'HEAD');
+  } catch {
+    throw new ConfigError('verify needs a git repository with at least one commit');
+  }
+  const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+  const info = { commit, dirty: git('status', '--porcelain') !== '' };
+  if (branch !== 'HEAD') info.branch = branch;
+  return info;
+}
+
+function runSlot(name, slot, root, reportsDir) {
+  const result = { name, status: slot.status, required: CORE.includes(name) || slot.required === true };
+  if (!slot.command) return { ...result, outcome: 'not-run' };
+
+  const format = slot.report.format;
+  const report = { format, path: slot.report.path ?? path.join(reportsDir, `${name}.${EXT[format]}`) };
+  const reportFile = path.resolve(root, report.path);
+  fs.rmSync(reportFile, { force: true }); // a stale report must not pass for this run's report
+
+  const started = Date.now();
+  // Slot output goes to stderr so that --format json keeps stdout clean.
+  const run = spawnSync(slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2] });
+  const exitCode = run.status ?? -1; // null when killed by a signal
+  let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
+  if (!fs.existsSync(reportFile)) {
+    console.error(`verify: slot '${name}' wrote no report at ${report.path}`);
+    outcome = 'error';
+  }
+  return { ...result, outcome, exitCode, durationMs: Date.now() - started, report };
+}
+
+function printText(run) {
+  for (const s of run.slots) {
+    const label = s.outcome === 'not-run' ? `not run (${s.status})` : s.outcome;
+    const time = s.durationMs === undefined ? '' : `  ${(s.durationMs / 1000).toFixed(1)}s`;
+    console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
+  }
+  console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const configFile = path.resolve(opts.config);
+  const config = loadConfig(configFile);
+  const root = path.dirname(configFile);
+  const unknown = opts.slots.filter((name) => !(name in config.slots));
+  if (unknown.length) throw new ConfigError(`unknown slot: ${unknown.join(', ')}`);
+
+  const reportsDir = config.reportsDir ?? '.pleach/reports';
+  const startedAt = new Date().toISOString();
+  const git = gitInfo(root); // before running slots, so dirty reflects the code under test
+  fs.mkdirSync(path.resolve(root, reportsDir), { recursive: true });
+
+  const names = opts.slots.length ? opts.slots : Object.keys(config.slots);
+  const slots = names.map((name) => runSlot(name, config.slots[name], root, reportsDir));
+
+  // Only required slots decide; a required slot that did not run (prose-only, empty) fails.
+  const required = slots.filter((s) => s.required);
+  const outcome = required.some((s) => s.outcome === 'error') ? 'error'
+    : required.every((s) => s.outcome === 'pass') ? 'pass' : 'fail';
+
+  const run = {
+    version: 1,
+    id: randomUUID(),
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    tool: { name: 'pleach-verify', version },
+    git,
+    options: opts.slots.length ? { slots: opts.slots } : {},
+    slots,
+    result: { outcome, exitCode: EXIT[outcome] },
+  };
+  fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
+  if (opts.format === 'json') console.log(JSON.stringify(run, null, 2));
+  else printText(run);
+  return run.result.exitCode;
+}
+
+try {
+  process.exitCode = main();
+} catch (e) {
+  // Any crash is exit 2: exit 1 must only ever mean "a check found failures".
+  console.error(e instanceof ConfigError ? `verify: ${e.message}` : e);
+  process.exitCode = 2;
+}
