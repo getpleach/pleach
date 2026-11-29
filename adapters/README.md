@@ -28,7 +28,7 @@ When Claude is about to finish a turn, the hook runs `verify`:
 |---|---|---|
 | `0` pass | `0` | Claude stops |
 | `1` checks failed | `2` | Claude gets the summary and the last tool output, and keeps working |
-| `2` misconfiguration or crash | `1` | shown as a hook error; Claude is not blocked (it usually cannot fix e.g. Docker not running) |
+| `2` misconfiguration or crash | `1` | shown as a hook error; Claude is not blocked (it usually cannot fix e.g. a missing tool) |
 
 Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude cannot fix does not loop forever.
 

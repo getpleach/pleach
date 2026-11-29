@@ -1,0 +1,18 @@
+{
+  // Sandbox for developing Pleach itself, built from the template in devcontainer/.
+  // Here the gates (core/, adapters/) are the product, so only the CI config and the sandbox
+  // definition are read-only.
+  "name": "pleach",
+  "build": { "dockerfile": "../devcontainer/Dockerfile", "context": "../devcontainer", "args": { "AGENT": "claude-code" } },
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "remoteUser": "node",
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "mounts": [
+    "source=${localWorkspaceFolder}/.devcontainer,target=${containerWorkspaceFolder}/.devcontainer,type=bind,readonly",
+    "source=${localWorkspaceFolder}/devcontainer,target=${containerWorkspaceFolder}/devcontainer,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.github,target=${containerWorkspaceFolder}/.github,type=bind,readonly",
+    // Own volume, so Linux node_modules in the container do not replace the host's.
+    "source=pleach-react-node-modules,target=${containerWorkspaceFolder}/examples/react/node_modules,type=volume"
+  ],
+  "postCreateCommand": "sudo /usr/local/bin/own-volumes.sh"
+}

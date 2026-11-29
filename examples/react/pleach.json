@@ -24,12 +24,12 @@
     },
     "secrets": {
       "status": "generic",
-      "command": "docker run --rm -v \"$(pwd):/repo\" zricethezav/gitleaks:v8.30.1 dir /repo/src --no-banner --exit-code 1 --report-format sarif --report-path /repo/.pleach/reports/secrets.sarif",
+      "command": "gitleaks dir src --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif",
       "report": { "format": "sarif" }
     },
     "sast": {
       "status": "generic",
-      "command": "docker run --rm -v \"$(pwd):/src\" -w /src semgrep/semgrep:1.187.0 semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
+      "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
       "report": { "format": "sarif" }
     }
   }
