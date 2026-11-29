@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
+
+## 0.1.0-beta.0
+
+First usable pre-release (milestone "v0.1 beta", not complete yet).
+
+- `pleach verify`: runs the slots declared in `pleach.json` and writes `run.json`. Exit 0 pass, 1 checks failed, 2 misconfiguration. Contract: `core/slots.md`, `core/schemas.md`.
+- `pleach install null|claude-code`: git hooks, and a Claude Code Stop hook that runs `verify` before Claude finishes.
+- `pleach.json` can pin the Pleach version (`"pleach": "0.1.0-beta.0"`); hooks then run `npx @getpleach/cli@<version>`.
+- Bindings for Java (Maven: Spotless, Checkstyle, Error Prone, ArchUnit, JUnit) and React/TypeScript (Prettier, ESLint, tsc, dependency-cruiser, Vitest); gitleaks and Semgrep as generic slots.
+- Devcontainer template: pinned toolchain, outbound allowlist firewall, read-only protected paths.
+
+Not yet: `pleach init`, `pleach doctor`, `verify --changed-only`, Java reports for more than one test class.
+
+## 0.0.1
+
+Name placeholder.
