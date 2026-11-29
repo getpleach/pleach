@@ -2,7 +2,7 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
-## Unreleased
+## 0.1.0-beta.4
 
 - Slots can be `"run": "on-demand"`: `verify` runs them only when named with `--slot`, so git hooks and the agent loop skip them; `run.json` lists a skipped one as `not-run` with `run: on-demand`, and it does not decide the result. Core slots always run (#40).
 - Java binding: `mutation` slot with PIT. With `pitest-maven` in the pom, `pleach init` adds an on-demand, required `mutation` slot; `bindings/java/pit-report.js` runs PIT and turns `mutations.xml` into the JSON report (score, counts by status, the mutants no test catches). PIT's `mutationThreshold` decides pass or fail. `examples/java` uses it (#40).
@@ -12,6 +12,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - React sample: ESLint `complexity`, `max-depth`, `max-lines` and `max-lines-per-function` limits (#39).
 - `verify` counts `*.sarif.json` files as SARIF in a report directory (PMD writes `pmd.sarif.json`).
 - `pleach init` no longer lists a path to ignore that another listed path already covers.
+
+Not yet: `verify --changed-only`, a baseline for existing projects (#41).
 
 ## 0.1.0-beta.3
 
