@@ -71,6 +71,22 @@ function slots(dir) {
       classes.length > arch.length
         ? testSlot(arch.length ? `'${arch.map((c) => `!${c.name}`).join(',')}'` : '')
         : { hint: 'add a unit test class (src/test/java/**/*Test.java)' },
+    // Optional, slow: only with PIT in the pom, and only when asked for (verify --slot mutation).
+    ...(has('pitest-maven') && {
+      mutation: {
+        slot: {
+          status: 'native',
+          required: true,
+          run: 'on-demand',
+          command: 'node "$PLEACH_BINDINGS/java/pit-report.js" .pleach/reports/mutation.json',
+          report: { format: 'json' },
+        },
+        hint:
+          /<param>\s*XML\s*<\/param>/.test(pom) && /<timestampedReports>\s*false\s*</.test(pom)
+            ? undefined
+            : 'PIT needs <outputFormats><param>XML</param></outputFormats> and <timestampedReports>false</timestampedReports>',
+      },
+    }),
   };
 }
 

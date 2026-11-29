@@ -27,7 +27,7 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
     "unit-tests": { "status": "native", "command": "mvn -q -B test -Dtest='!ArchitectureTest'", "report": { "format": "junit-xml", "path": "target/surefire-reports/" } },
     "secrets": { "status": "generic", "command": "gitleaks dir src --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
     "sast": { "status": "empty" },
-    "mutation": { "status": "native", "required": true, "command": "mvn -q -B pitest:mutationCoverage", "report": { "format": "json" } }
+    "mutation": { "status": "native", "required": true, "run": "on-demand", "command": "node \"$PLEACH_BINDINGS/java/pit-report.js\" .pleach/reports/mutation.json", "report": { "format": "json" } }
   }
 }
 ```
@@ -43,6 +43,7 @@ Rules the schema enforces:
 Rules `verify` enforces (not expressible in the schema):
 
 - Core slots are always required; `required: false` on a core slot is a misconfiguration (exit `2`).
+- `run` is `always` (default) or `on-demand`. An on-demand slot runs only when named with `--slot`; otherwise `run.json` lists it with `outcome: not-run` and `run: on-demand`, and it does not decide the result, even when required. Core slots always run (`run: on-demand` on one is exit `2`).
 - A core slot that is `prose-only` or `empty` fails `verify` (see `slots.md`). In the example above `sast: empty` makes `verify` fail until it is filled.
 - Default report path is `<reportsDir>/<slot>.<ext>` (`.xml`, `.sarif`, `.json`) **(proposed)**.
 - A report path ending in `/` is a directory of reports, e.g. one JUnit file per test class. `verify` empties it before the slot runs and needs at least one `*.<ext>` file in it afterwards (for SARIF also `*.sarif.json`). It must be a build output: inside the project, ignored by git, with no tracked file, and not holding `reportsDir` (otherwise exit `2`, before any slot runs).

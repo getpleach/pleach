@@ -105,6 +105,16 @@ One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misco
 | Java tests | `target/surefire-reports/`; a compile error shows up as `error` on both test slots |
 | npm tests | `.pleach/reports/<slot>.xml` |
 
+### Mutation testing (optional, on demand)
+
+Mutation testing changes the code on purpose (a `>=` into `>`, a return value into `null`) and checks that some test fails: it finds tests that run the code without checking it, which coverage cannot. It is slow, so the `mutation` slot is `on-demand`: plain `verify` (git hooks, the agent loop) skips it, and you run it with
+
+```sh
+npx @getpleach/cli@<version> verify --slot mutation
+```
+
+Java: add `pitest-maven` with `pitest-junit5-plugin` to the pom, as in [`examples/java`](../examples/java), with `<outputFormats><param>XML</param></outputFormats>`, `<timestampedReports>false</timestampedReports>` and a `<mutationThreshold>`: PIT's threshold decides pass or fail. `init` then adds the slot; its report (`.pleach/reports/mutation.json`) lists the score and the mutants no test catches, with file and line.
+
 ## 6. Run it on every commit and in the agent loop
 
 ```sh

@@ -56,6 +56,13 @@ slots.sast = {
   report: { format: 'sarif' },
 };
 
+// Optional slots a binding fills when the project has their tool (e.g. PIT for mutation), after the core ones.
+for (const [name, { slot, hint }] of Object.entries(filled)) {
+  if (LANGUAGE_SLOTS.includes(name) || !slot) continue;
+  slots[name] = slot;
+  if (hint) hints[name] = hint;
+}
+
 const config = { version: 1, pleach: version, bindings: binding ? [binding] : [], slots };
 // Same layout as the samples (bindings and report objects on one line), which Prettier keeps,
 // so a fresh pleach.json passes a Prettier format slot.

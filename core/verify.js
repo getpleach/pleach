@@ -13,6 +13,7 @@ const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', '
 const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
 const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
 const EXIT = { pass: 0, fail: 1, error: 2 };
+const RUNS = ['always', 'on-demand'];
 // SARIF files may also end in .sarif.json (SARIF 2.1.0 §3.2); PMD's SARIF renderer writes that.
 const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
@@ -67,6 +68,8 @@ function loadConfig(file) {
     if (!runnable && slot.command) throw new ConfigError(`${where}: a ${slot.status} slot has no command`);
     if (slot.status === 'prose-only' && !slot.prose) throw new ConfigError(`${where}: prose-only needs 'prose'`);
     if (slot.status === 'empty' && slot.prose) throw new ConfigError(`${where}: an empty slot has no prose`);
+    if (slot.run !== undefined && !RUNS.includes(slot.run)) throw new ConfigError(`${where}: run must be one of ${RUNS.join(', ')}`);
+    if (CORE.includes(name) && slot.run === 'on-demand') throw new ConfigError(`${where}: core slots always run`);
   }
   return config;
 }
@@ -97,8 +100,10 @@ function checkReportDir(name, dir, root, reportsDir) {
   if (git('ls-files', '--', rel).stdout.trim()) throw new ConfigError(`${where} ${rel}/ holds files tracked by git; verify empties it before each run`);
 }
 
+const isRequired = (name, slot) => CORE.includes(name) || slot.required === true;
+
 function runSlot(name, slot, root, reportsDir) {
-  const result = { name, status: slot.status, required: CORE.includes(name) || slot.required === true };
+  const result = { name, status: slot.status, required: isRequired(name, slot) };
   if (!slot.command) return { ...result, outcome: 'not-run' };
 
   const format = slot.report.format;
@@ -125,7 +130,7 @@ function runSlot(name, slot, root, reportsDir) {
 
 function printText(run) {
   for (const s of run.slots) {
-    const label = s.outcome === 'not-run' ? `not run (${s.status})` : s.outcome;
+    const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.status})` : s.outcome;
     const time = s.durationMs === undefined ? '' : `  ${(s.durationMs / 1000).toFixed(1)}s`;
     console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
   }
@@ -145,15 +150,22 @@ function main() {
   const git = gitInfo(root); // before running slots, so dirty reflects the code under test
   fs.mkdirSync(path.resolve(root, reportsDir), { recursive: true });
 
-  const names = opts.slots.length ? opts.slots : Object.keys(config.slots);
+  // An on-demand slot (e.g. slow mutation testing) runs only when named with --slot.
+  const names = opts.slots.length ? opts.slots : Object.keys(config.slots).filter((name) => config.slots[name].run !== 'on-demand');
   for (const name of names) {
     const p = config.slots[name].report?.path;
     if (config.slots[name].command && p?.endsWith('/')) checkReportDir(name, path.resolve(root, p), root, reportsDir);
   }
-  const slots = names.map((name) => runSlot(name, config.slots[name], root, reportsDir));
+  // Without --slot, skipped on-demand slots are still listed in run.json, as not-run.
+  const slots = (opts.slots.length ? names : Object.keys(config.slots)).map((name) =>
+    names.includes(name)
+      ? runSlot(name, config.slots[name], root, reportsDir)
+      : { name, status: config.slots[name].status, required: isRequired(name, config.slots[name]), outcome: 'not-run', run: 'on-demand' },
+  );
 
   // Only required slots decide; a required slot that did not run (prose-only, empty) fails.
-  const required = slots.filter((s) => s.required);
+  // A skipped on-demand slot does not decide: it was not asked for.
+  const required = slots.filter((s) => s.required && s.run !== 'on-demand');
   const outcome = required.some((s) => s.outcome === 'error') ? 'error'
     : required.every((s) => s.outcome === 'pass') ? 'pass' : 'fail';
 
