@@ -15,13 +15,14 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 - `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config (`pleach.json`) and `run.json`.
 - `core/verify.js` — `verify` script (Node, no dependencies); tests in `test/`.
 - `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report.
+- `adapters/` — `null` (git hooks) and `claude-code` (Stop hook) adapters, installed with `adapters/install.js` (see `adapters/README.md`).
 - `examples/java/`, `examples/react/` — tiny sample projects filling all core slots (see `examples/README.md`).
 - `docs/design.md` — design notes. Items marked **(proposed)** are starting points, not decisions.
 - `package.json` — npm package `@getpleach/cli`.
 
 ## Commands
 
-- `npm test` — tests for `core/verify.js` (Node's built-in test runner). Run before every commit.
+- `npm test` — tests for `core/verify.js` and `adapters/` (Node's built-in test runner). Run before every commit.
 - `node bin/pleach.js --help` — smoke test of the CLI.
 - `node ../../core/verify.js` from `examples/java` or `examples/react` — run the samples (needs Docker; see `examples/README.md`). Run after changing `core/verify.js` or `bindings/`.
 
@@ -31,7 +32,7 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 - **No new dependencies** without asking: a new dependency is a T2 change (see `docs/design.md` §5).
 - **Agent-agnostic.** Anything that matters lives in the repo (this file, scripts, CI), never only in one agent's config.
 - **Constraints over prose.** When a correction repeats, propose a check (script, hook, CI step) instead of adding a rule here.
-- Keep `bin/pleach.js` and `core/verify.js` executable (`chmod +x`).
+- Keep `bin/pleach.js`, `core/verify.js`, `adapters/install.js` and `adapters/claude-code/stop-hook.js` executable (`chmod +x`).
 - `core/verify.js` stays dependency-free; tool dependencies belong to the projects (and samples) that use them.
 - Write code, docs and commit messages in English.
 

@@ -1,0 +1,9 @@
+{
+  "name": "claude-code",
+  "description": "Claude Code: runs verify when Claude finishes a turn and makes it continue on failure.",
+  "requires": ["null"],
+  "capabilities": {
+    "instructions": "AGENTS.md, read natively (Claude Code >= 2.1.281)",
+    "agent-loop": "Stop hook runs verify; failing checks make Claude continue instead of stopping"
+  }
+}
