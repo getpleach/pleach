@@ -1,0 +1,3 @@
+# Claude Code: model API. Login and telemetry hosts are not listed; authenticate with an API key or
+# add the hosts your login flow needs.
+api.anthropic.com

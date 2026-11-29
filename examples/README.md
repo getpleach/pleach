@@ -8,14 +8,14 @@ Two tiny projects, one per binding, that fill all six core slots with real tools
 | `static-analysis` | Checkstyle (SARIF) + Error Prone, warnings as errors | ESLint (SARIF) + `tsc --strict` |
 | `architecture-rules` | ArchUnit: `domain` must not depend on `app` | dependency-cruiser: same rule |
 | `unit-tests` | JUnit | Vitest + Testing Library |
-| `secrets` | gitleaks (Docker) | gitleaks (Docker) |
-| `sast` | Semgrep `p/default` (Docker) | Semgrep `p/default` (Docker) |
+| `secrets` | gitleaks | gitleaks |
+| `sast` | Semgrep `p/default` | Semgrep `p/default` |
 
 Helpers that turn a tool's output into the slot report live in [`bindings/`](../bindings).
 
 ## Run
 
-Requirements: Node >= 22, Docker; for Java also JDK 25 and Maven.
+Easiest: inside the devcontainer (`devcontainer/README.md`), which has every tool at the pinned version. Otherwise: Node >= 22, gitleaks, Semgrep (e.g. `brew install gitleaks semgrep`), and for Java JDK 25 and Maven.
 
 ```sh
 cd examples/java && node ../../core/verify.js

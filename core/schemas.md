@@ -25,7 +25,7 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
     "static-analysis": { "status": "native", "command": "mvn -q -B checkstyle:check compile", "report": { "format": "sarif" } },
     "architecture-rules": { "status": "native", "command": "mvn -q -B test -Dtest=ArchitectureTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.ArchitectureTest.xml" } },
     "unit-tests": { "status": "native", "command": "mvn -q -B test -Dtest=GreeterTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.GreeterTest.xml" } },
-    "secrets": { "status": "generic", "command": "docker run --rm -v \"$(pwd):/repo\" zricethezav/gitleaks:v8.30.1 dir /repo/src --exit-code 1 --report-format sarif --report-path /repo/.pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
+    "secrets": { "status": "generic", "command": "gitleaks dir src --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
     "sast": { "status": "empty" },
     "mutation": { "status": "native", "required": true, "command": "mvn -q -B pitest:mutationCoverage", "report": { "format": "json" } }
   }

@@ -1,0 +1,16 @@
+# Outbound hosts allowed from the sandbox. One host per line; resolved to IPs when the container starts.
+# Changing this file is a T2 change (docs/design.md §5): it widens what an agent can reach.
+
+# Package registries
+registry.npmjs.org
+repo.maven.apache.org
+repo1.maven.org
+
+# Source hosting: git fetch/push, gh
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+
+# Semgrep registry rules (p/default); metrics are disabled in the slot command
+semgrep.dev

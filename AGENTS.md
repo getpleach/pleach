@@ -10,6 +10,7 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 
 ## Layout
 
+- `.devcontainer/`, `devcontainer/` — sandbox for this repo, and the reusable template it is built from (see `devcontainer/README.md`).
 - `.github/workflows/ci.yml` — CI: `npm test` on Node 22/24/26 and `verify` on both samples, for every pull request.
 - `bin/pleach.js` — placeholder CLI (Node >= 22, CommonJS, no dependencies).
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
@@ -25,12 +26,13 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 
 - `npm test` — tests for `core/verify.js` and `adapters/` (Node's built-in test runner). Run before every commit.
 - `node bin/pleach.js --help` — smoke test of the CLI.
-- `node ../../core/verify.js` from `examples/java` or `examples/react` — run the samples (needs Docker; see `examples/README.md`). Run after changing `core/verify.js` or `bindings/`.
+- `node ../../core/verify.js` from `examples/java` or `examples/react` — run the samples (needs gitleaks and semgrep, or run inside the devcontainer; see `examples/README.md`). Run after changing `core/verify.js` or `bindings/`.
 
 ## Rules
 
 - **Do not turn proposals into decisions.** If a change settles something marked **(proposed)** or listed in "Open questions" in `docs/design.md`, say so and ask first.
 - **No new dependencies** without asking: a new dependency is a T2 change (see `docs/design.md` §5).
+- **Protected paths.** `.github/`, `.devcontainer/` and `devcontainer/` are read-only inside the devcontainer; changing them is a T2 change (`docs/design.md` §5, §13). Do not work around it.
 - **Agent-agnostic.** Anything that matters lives in the repo (this file, scripts, CI), never only in one agent's config.
 - **Constraints over prose.** When a correction repeats, propose a check (script, hook, CI step) instead of adding a rule here.
 - Keep `bin/pleach.js`, `core/verify.js`, `adapters/install.js` and `adapters/claude-code/stop-hook.js` executable (`chmod +x`).
