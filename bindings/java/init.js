@@ -14,26 +14,20 @@ function testClasses(dir) {
     .sort()
     .map((f) => {
       const text = fs.readFileSync(path.join(root, f), 'utf8');
-      const pkg = text.match(/^package\s+([\w.]+)\s*;/m)?.[1];
       const name = path.basename(f, '.java');
-      return { name, fqn: pkg ? `${pkg}.${name}` : name, text };
+      return { name, text };
     });
 }
 
-// shortcut: one report per slot, so a slot is filled only when exactly one test class matches (#24).
-function testSlot(classes, what) {
-  if (classes.length !== 1) {
-    return { hint: classes.length ? `${classes.length} ${what} classes; verify reads one report per slot for now (#24)` : `add a ${what} class (src/test/java/**/*Test.java)` };
-  }
-  const [c] = classes;
-  return {
-    slot: {
-      status: 'native',
-      command: `mvn -q -B test -Dtest=${c.name}`,
-      report: { format: 'junit-xml', path: `target/surefire-reports/TEST-${c.fqn}.xml` },
-    },
-  };
-}
+// Each slot reads the whole surefire report directory: verify empties it before the slot runs,
+// so it holds only the reports of the classes that slot ran.
+const testSlot = (test) => ({
+  slot: {
+    status: 'native',
+    command: `mvn -q -B test${test ? ` -Dtest=${test}` : ''}`,
+    report: { format: 'junit-xml', path: 'target/surefire-reports/' },
+  },
+});
 
 function slots(dir) {
   const pom = fs.readFileSync(path.join(dir, 'pom.xml'), 'utf8');
@@ -48,8 +42,16 @@ function slots(dir) {
       has('maven-checkstyle-plugin') && /<outputFileFormat>\s*sarif\s*</.test(pom)
         ? { slot: { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } } }
         : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror is recommended)' },
-    'architecture-rules': has('archunit-junit5') ? testSlot(arch, 'ArchUnit test') : { hint: 'add archunit-junit5 and an ArchUnit test' },
-    'unit-tests': testSlot(classes.filter((c) => !arch.includes(c)), 'unit test'),
+    // ArchUnit tests are found by import; init lists the ones it sees; add later ones to -Dtest by hand.
+    'architecture-rules':
+      has('archunit-junit5') && arch.length
+        ? testSlot(arch.map((c) => c.name).join(','))
+        : { hint: 'add archunit-junit5 and an ArchUnit test' },
+    // Everything that is not an architecture test, including test classes added later.
+    'unit-tests':
+      classes.length > arch.length
+        ? testSlot(arch.length ? `'${arch.map((c) => `!${c.name}`).join(',')}'` : '')
+        : { hint: 'add a unit test class (src/test/java/**/*Test.java)' },
   };
 }
 

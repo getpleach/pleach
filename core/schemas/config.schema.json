@@ -62,7 +62,7 @@
           "properties": {
             "format": { "enum": ["junit-xml", "sarif", "json"] },
             "path": {
-              "description": "Where the command writes its report. Default: <reportsDir>/<slot>.<ext>.",
+              "description": "Where the command writes its report. Default: <reportsDir>/<slot>.<ext>. A path ending in / is a directory of reports, which verify empties before the slot runs; it must be inside the project, ignored by git, and not hold reportsDir.",
               "type": "string"
             }
           }

@@ -48,17 +48,30 @@ test('init without a known project: language slots empty, with hints', () => {
   assert.match(r.stdout, /fill the empty slots/);
 });
 
-test('init reports missing tools and more than one test class (#24)', () => {
+test('init on Maven: hints for missing tools, every test class covered', () => {
   const dir = tmp();
-  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project><artifactId>junit-jupiter</artifactId></project>');
+  const pom = path.join(dir, 'pom.xml');
+  fs.writeFileSync(pom, '<project><artifactId>junit-jupiter</artifactId></project>');
   const tests = path.join(dir, 'src', 'test', 'java', 'a');
   fs.mkdirSync(tests, { recursive: true });
   for (const c of ['ATest', 'BTest']) fs.writeFileSync(path.join(tests, `${c}.java`), `package a;\nclass ${c} {}\n`);
-  const r = init(dir);
+  let r = init(dir);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.ok(Object.values(read(dir).slots).slice(0, 4).every((s) => s.status === 'empty'));
+  let { slots } = read(dir);
+  assert.strictEqual(slots.format.status, 'empty');
   assert.match(r.stdout, /spotless-maven-plugin/);
-  assert.match(r.stdout, /2 unit test classes.*#24/);
+  assert.match(r.stdout, /archunit-junit5/);
+  assert.strictEqual(slots['unit-tests'].command, 'mvn -q -B test');
+
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(pom, '<project><artifactId>archunit-junit5</artifactId></project>');
+  for (const c of ['LayersTest', 'NamingTest']) fs.writeFileSync(path.join(tests, `${c}.java`), `package a;\nimport com.tngtech.archunit.core.importer.ClassFileImporter;\nclass ${c} {}\n`);
+  r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  ({ slots } = read(dir));
+  assert.strictEqual(slots['architecture-rules'].command, 'mvn -q -B test -Dtest=LayersTest,NamingTest');
+  assert.strictEqual(slots['unit-tests'].command, "mvn -q -B test -Dtest='!LayersTest,!NamingTest'");
+  assert.strictEqual(slots['unit-tests'].report.path, 'target/surefire-reports/');
 });
 
 test('init never overwrites pleach.json; asks to choose between two bindings', () => {

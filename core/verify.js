@@ -83,6 +83,18 @@ function gitInfo(root) {
   return info;
 }
 
+// verify empties a report directory before each run, so it must be a build output: inside the
+// project, ignored by git, holding no tracked file, and not where verify writes its own reports.
+function checkReportDir(name, dir, root, reportsDir) {
+  const where = `slot '${name}': report directory`;
+  const rel = path.relative(root, dir);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new ConfigError(`${where} must be inside the project, not the project itself`);
+  if (!path.relative(dir, path.resolve(root, reportsDir)).startsWith('..')) throw new ConfigError(`${where} ${rel}/ must not hold ${reportsDir}`);
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  if (git('check-ignore', '-q', `${rel}/`).status !== 0) throw new ConfigError(`${where} ${rel}/ must be ignored by git (a build output); verify empties it before each run`);
+  if (git('ls-files', '--', rel).stdout.trim()) throw new ConfigError(`${where} ${rel}/ holds files tracked by git; verify empties it before each run`);
+}
+
 function runSlot(name, slot, root, reportsDir) {
   const result = { name, status: slot.status, required: CORE.includes(name) || slot.required === true };
   if (!slot.command) return { ...result, outcome: 'not-run' };
@@ -90,15 +102,20 @@ function runSlot(name, slot, root, reportsDir) {
   const format = slot.report.format;
   const report = { format, path: slot.report.path ?? path.join(reportsDir, `${name}.${EXT[format]}`) };
   const reportFile = path.resolve(root, report.path);
-  fs.rmSync(reportFile, { force: true }); // a stale report must not pass for this run's report
+  // A path ending in '/' is a directory of reports (e.g. one JUnit file per test class).
+  const isDir = report.path.endsWith('/');
+  fs.rmSync(reportFile, { force: true, recursive: isDir }); // a stale report must not pass for this run's report
 
   const started = Date.now();
   // Slot output goes to stderr so that --format json keeps stdout clean.
   const run = spawnSync(slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2], env: { ...process.env, PLEACH_BINDINGS: BINDINGS } });
   const exitCode = run.status ?? -1; // null when killed by a signal
   let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
-  if (!fs.existsSync(reportFile)) {
-    console.error(`verify: slot '${name}' wrote no report at ${report.path}`);
+  const wrote = isDir
+    ? fs.existsSync(reportFile) && fs.readdirSync(reportFile).some((f) => f.endsWith(`.${EXT[format]}`))
+    : fs.existsSync(reportFile);
+  if (!wrote) {
+    console.error(`verify: slot '${name}' wrote no report at ${report.path}${isDir ? `*.${EXT[format]}` : ''}`);
     outcome = 'error';
   }
   return { ...result, outcome, exitCode, durationMs: Date.now() - started, report };
@@ -127,6 +144,10 @@ function main() {
   fs.mkdirSync(path.resolve(root, reportsDir), { recursive: true });
 
   const names = opts.slots.length ? opts.slots : Object.keys(config.slots);
+  for (const name of names) {
+    const p = config.slots[name].report?.path;
+    if (config.slots[name].command && p?.endsWith('/')) checkReportDir(name, path.resolve(root, p), root, reportsDir);
+  }
   const slots = names.map((name) => runSlot(name, config.slots[name], root, reportsDir));
 
   // Only required slots decide; a required slot that did not run (prose-only, empty) fails.

@@ -103,3 +103,35 @@ test('slot commands get PLEACH_BINDINGS pointing at the binding helpers', () => 
   });
   assert.strictEqual(verify(dir).code, 0);
 });
+
+test('a report directory: emptied before the slot, needs at least one report', () => {
+  // `node slot.js 0 out/a.json` writes one report into out/; `node slot.js 0` writes none.
+  const dirSlot = (writes) => ({ status: 'native', command: `mkdir -p out && node slot.js 0${writes ? ' out/a.json' : ''}`, report: { format: 'json', path: 'out/' } });
+  const dir = project({ 'unit-tests': dirSlot(true) });
+  fs.appendFileSync(path.join(dir, '.gitignore'), 'out/\n');
+  assert.strictEqual(verify(dir).code, 0);
+
+  // A stale report left in the directory must not count.
+  const file = path.join(dir, 'pleach.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  config.slots['unit-tests'] = dirSlot(false);
+  fs.writeFileSync(file, JSON.stringify(config));
+  const { code, stderr } = verify(dir);
+  assert.strictEqual(code, 2);
+  assert.match(stderr, /wrote no report at out\/\*\.json/);
+});
+
+test('a report directory must be a build output: not the project, nothing tracked by git', () => {
+  for (const p of ['./', '../', 'src/', 'local/', '.pleach/']) {
+    const dir = project({ 'unit-tests': { status: 'native', command: 'node slot.js 0', report: { format: 'json', path: p } } });
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.writeFileSync(path.join(dir, 'src', 'keep.json'), '{}');
+    spawnSync('git', ['add', 'src'], { cwd: dir });
+    fs.mkdirSync(path.join(dir, 'local')); // untracked and not ignored
+    const { code, run, stderr } = verify(dir);
+    assert.strictEqual(code, 2, p);
+    assert.strictEqual(run, null, `${p}: no slot ran`);
+    assert.match(stderr, /report directory/);
+    assert.ok(fs.existsSync(path.join(dir, 'src', 'keep.json')), `${p}: nothing deleted`);
+  }
+});
