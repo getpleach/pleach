@@ -45,6 +45,10 @@ Each slot in a project has exactly one status:
 | `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
 | `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
 
+### `mutation` report
+
+The same JSON for every binding (`bindings/mutation-report.js`): `score` (0–100, detected / counted mutants), `total` (counted mutants), `byStatus` (count per status) and `alive` (the mutants no test catches: `status`, `file`, `line`, `mutator`, `description`; PIT adds `class` and `method`). Statuses use PIT's names; Stryker's map onto them (`Killed` → `KILLED`, `Survived` → `SURVIVED`, `NoCoverage` → `NO_COVERAGE`, `Timeout` → `TIMED_OUT`, `RuntimeError` → `RUN_ERROR`, `CompileError` → `NON_VIABLE`, `Ignored` → `IGNORED`). `NON_VIABLE` and `IGNORED` mutants never ran and are not counted. Pass/fail is the tool's own threshold (PIT `mutationThreshold`, Stryker `thresholds.break`), through the exit code.
+
 ### Binding-specific slots
 
 Some slots exist only in some bindings (e.g. `visual`). A binding may declare extra slots; other bindings do not have to list them as `empty`. Only core slots are required everywhere.
