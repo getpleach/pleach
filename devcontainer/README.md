@@ -15,7 +15,7 @@ The container agents (and humans) work in (`docs/design.md` §7, §13, §14). It
 - **This repo:** open it in a devcontainer-aware IDE ("Reopen in Container"), or with the CLI: `npx @devcontainers/cli up --workspace-folder .`. [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) builds this template with `AGENT=claude-code` and protects `.github/`, `.devcontainer/` and `devcontainer/`. Developing Pleach means editing the gates themselves, so `core/` and `adapters/` stay writable here.
 - **A project that uses Pleach:** copy this folder to the project's `.devcontainer/`. The template protects `.devcontainer/`, `.github/` and `pleach.json`; every protected path must exist. Set `AGENT` in `devcontainer.json` to enable an agent (`claude-code`), or leave it empty.
 
-Install the git hooks (`adapters/install.js`) from inside the container if you commit from there: the hooks contain absolute paths.
+Git hooks are per clone: run `pleach install null` once. With a pinned version (`"pleach"` in `pleach.json`) the same hooks work inside and outside the container.
 
 ## Changing it
 

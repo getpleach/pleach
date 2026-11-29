@@ -11,6 +11,11 @@
       "description": "Config schema version.",
       "const": 1
     },
+    "pleach": {
+      "description": "Exact Pleach version the project uses. Hooks and CI run this version (npx @getpleach/cli@<version>); verify refuses to run with any other.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
     "bindings": {
       "description": "Language bindings in use, e.g. java, react.",
       "type": "array",

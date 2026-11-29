@@ -1,35 +1,47 @@
 #!/usr/bin/env node
 'use strict';
 
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { version } = require('../package.json');
+
+const ROOT = path.join(__dirname, '..');
+// Each command is a script with its own contract; the CLI only dispatches and passes the exit code on.
+const COMMANDS = {
+  verify: path.join(ROOT, 'core', 'verify.js'),
+  install: path.join(ROOT, 'adapters', 'install.js'),
+  'claude-stop-hook': path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js'),
+};
 
 const HELP = `pleach ${version}
 
 A framework for running coding agents in a trusted way.
-This is an early placeholder release: commands are not implemented yet.
-
-Install:
-  npm install -g @getpleach/cli
 
 Usage:
-  pleach --version     Print the version
-  pleach --help        Show this help
+  pleach verify [--config pleach.json] [--slot <name>]... [--format text|json]
+                                     Run the slots in pleach.json and write run.json
+                                     (exit 0 pass, 1 checks failed, 2 misconfiguration)
+  pleach install <adapter> [dir]     Install an adapter (null, claude-code) into a project
+  pleach --version                   Print the version
+  pleach --help                      Show this help
 
-Planned commands:
-  pleach verify        Run all deterministic gates
-  pleach doctor        Check the local environment and agent adapters
+Pin the version in pleach.json ("pleach": "${version}") and run it with
+npx @getpleach/cli@${version}, so hooks, CI and agents share one version.
 
 Project: https://github.com/getpleach/pleach
 `;
 
-const arg = process.argv[2];
+const [command, ...args] = process.argv.slice(2);
 
-if (arg === '--version' || arg === '-v') {
+if (command === '--version' || command === '-v') {
   console.log(version);
-} else if (!arg || arg === '--help' || arg === '-h') {
+} else if (!command || command === '--help' || command === '-h') {
   console.log(HELP);
+} else if (COMMANDS[command]) {
+  const run = spawnSync(process.execPath, [COMMANDS[command], ...args], { stdio: 'inherit' });
+  process.exitCode = run.status ?? 2;
 } else {
-  console.error(`pleach: '${arg}' is not available yet in ${version}.\n`);
+  console.error(`pleach: unknown command '${command}'\n`);
   console.error(HELP);
-  process.exitCode = 1;
+  process.exitCode = 2;
 }

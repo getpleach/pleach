@@ -65,7 +65,7 @@ jobs:
           echo /tmp/semgrep/bin >> "$GITHUB_PATH"
       - if: matrix.example == 'react'
         run: npm ci --no-audit --no-fund
-      - run: node ../../core/verify.js
+      - run: node ../../bin/pleach.js verify
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

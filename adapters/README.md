@@ -11,12 +11,19 @@ Each `adapter.json` declares the capabilities the adapter covers, as input for a
 
 ## Install
 
-From this checkout, for a project that has a `pleach.json` and is inside a git repository:
+For a project that has a `pleach.json` and is inside a git repository:
 
 ```sh
-node adapters/install.js null <project-dir>
-node adapters/install.js claude-code <project-dir>
+npx @getpleach/cli@<version> install null [project-dir]
+npx @getpleach/cli@<version> install claude-code [project-dir]
 ```
+
+| `pleach.json` | Installed hooks run | Claude Code hook goes to |
+|---|---|---|
+| pins a version (`"pleach": "x.y.z"`) | `npx --yes @getpleach/cli@x.y.z`, from the repo root: no machine-specific paths, works in every clone | `.claude/settings.json` (shared, committed) |
+| no pin (e.g. a checkout of this repo: `node bin/pleach.js install ...`) | this checkout, by absolute path | `.claude/settings.local.json` (personal) |
+
+Git hooks are not versioned by git, so each clone runs `pleach install null` once.
 
 Reinstalling is safe. The installer never overwrites a git hook it did not write, and keeps any other settings and hooks in `.claude/settings.local.json`.
 
@@ -34,7 +41,7 @@ Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude
 
 ## Known limits
 
-- Installed files use absolute paths to this checkout, so installs are per clone and per machine. That is why the Claude Code hook goes to `settings.local.json` and not the shared `settings.json`. To be revisited once Pleach is installed as a package.
+- A pinned version must be published on npm for the hooks to run.
 - Git hooks check the working tree, not only the staged changes.
 - One project (`pleach.json`) per git repository.
 - `verify` runs in full on every commit, push and Stop: there is no `--changed-only` yet.

@@ -1,30 +1,43 @@
 #!/usr/bin/env node
 'use strict';
-// Installs an adapter into a project. Usage: node adapters/install.js <adapter> <project-dir>
+// Installs an adapter into a project. Usage: pleach install <adapter> [project-dir]
 // The project dir must contain pleach.json and be inside a git repository.
-// shortcut: installed files use absolute paths to this checkout, so they are per clone and per machine
-// (git hooks are per clone anyway; Claude Code hooks go to .claude/settings.local.json, not the shared
-// settings.json); move to shared, relative config once Pleach is installed as a package.
+//
+// If pleach.json pins a version ("pleach": "x.y.z"), installed hooks run `npx @getpleach/cli@x.y.z`:
+// no machine-specific paths, so the Claude Code hook goes to the shared .claude/settings.json.
+// Without a pin (e.g. a checkout of this repo), hooks use absolute paths to this checkout and the
+// Claude Code hook goes to .claude/settings.local.json.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ADAPTERS = __dirname;
-const VERIFY = path.join(ADAPTERS, '..', 'core', 'verify.js');
+const BIN = path.join(ADAPTERS, '..', 'bin', 'pleach.js');
 const MARKER = 'pleach-managed';
+const STOP_HOOK_MARKERS = ['claude-stop-hook', path.join(ADAPTERS, 'claude-code', 'stop-hook.js')];
 
 function fail(message) {
   console.error(`install: ${message}`);
   process.exit(1);
 }
 
-function installGitHooks(project, config) {
-  let hooksDir;
+// How installed files invoke Pleach.
+function launcher(pin) {
+  return pin ? `npx --yes @getpleach/cli@${pin}` : `node "${BIN}"`;
+}
+
+function installGitHooks({ project, pin }) {
+  let hooksDir, top;
   try {
-    hooksDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-path', 'hooks'], { cwd: project, encoding: 'utf8' }).trim();
+    const git = (...args) => execFileSync('git', args, { cwd: project, encoding: 'utf8' }).trim();
+    hooksDir = git('rev-parse', '--path-format=absolute', '--git-path', 'hooks');
+    top = git('rev-parse', '--show-toplevel');
   } catch {
     fail(`${project} is not inside a git repository`);
   }
+  // Pinned hooks find the project relative to the repo root, so they work in any clone.
+  const rel = path.relative(top, project);
+  const cd = pin ? `cd "$(git rev-parse --show-toplevel)${rel ? `/${rel}` : ''}"` : `cd "${project}"`;
   fs.mkdirSync(hooksDir, { recursive: true });
   for (const hook of ['pre-commit', 'pre-push']) {
     const file = path.join(hooksDir, hook);
@@ -33,14 +46,14 @@ function installGitHooks(project, config) {
       fail(`${file} already exists and was not installed by Pleach; merge it by hand or remove it`);
     }
     // shortcut: verify checks the working tree, not only the staged changes; fine while commits are whole.
-    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by ${path.join(ADAPTERS, 'install.js')} (null adapter); reinstall to update.\nexec node "${VERIFY}" --config "${config}"\n`, { mode: 0o755 });
+    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by pleach install (null adapter); reinstall to update.\n${cd} && exec ${launcher(pin)} verify --config pleach.json\n`);
     fs.chmodSync(file, 0o755);
     console.log(`installed ${file}`);
   }
 }
 
-function installClaudeCode(project, config) {
-  const file = path.join(project, '.claude', 'settings.local.json');
+function installClaudeCode({ project, config, pin }) {
+  const file = path.join(project, '.claude', pin ? 'settings.json' : 'settings.local.json');
   let settings = {};
   if (fs.existsSync(file)) {
     try {
@@ -49,11 +62,11 @@ function installClaudeCode(project, config) {
       fail(`${file} is not valid JSON (${e.message}); fix it before installing`);
     }
   }
-  const stopHook = path.join(ADAPTERS, 'claude-code', 'stop-hook.js');
-  const entry = { hooks: [{ type: 'command', command: `node "${stopHook}" "${VERIFY}" "${config}"`, timeout: 600 }] };
+  const configArg = pin ? '"$CLAUDE_PROJECT_DIR/pleach.json"' : `"${config}"`;
+  const entry = { hooks: [{ type: 'command', command: `${launcher(pin)} claude-stop-hook ${configArg}`, timeout: 600 }] };
   settings.hooks ??= {};
   // Replace an earlier Pleach entry, keep everything else.
-  settings.hooks.Stop = (settings.hooks.Stop ?? []).filter((e) => !JSON.stringify(e).includes(stopHook));
+  settings.hooks.Stop = (settings.hooks.Stop ?? []).filter((e) => !STOP_HOOK_MARKERS.some((m) => JSON.stringify(e).includes(m)));
   settings.hooks.Stop.push(entry);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(settings, null, 2) + '\n');
@@ -62,19 +75,26 @@ function installClaudeCode(project, config) {
 
 const INSTALLERS = { null: installGitHooks, 'claude-code': installClaudeCode };
 
-function install(name, project, config, done = new Set()) {
+function install(name, target, done = new Set()) {
   if (done.has(name)) return;
   const manifest = path.join(ADAPTERS, name, 'adapter.json');
   if (!INSTALLERS[name] || !fs.existsSync(manifest)) fail(`unknown adapter '${name}' (known: ${Object.keys(INSTALLERS).join(', ')})`);
-  for (const required of JSON.parse(fs.readFileSync(manifest, 'utf8')).requires) install(required, project, config, done);
-  INSTALLERS[name](project, config);
+  for (const required of JSON.parse(fs.readFileSync(manifest, 'utf8')).requires) install(required, target, done);
+  INSTALLERS[name](target);
   done.add(name);
 }
 
-const [name, projectArg] = process.argv.slice(2);
-if (!name || !projectArg) fail('usage: node adapters/install.js <adapter> <project-dir>');
+const [name, projectArg = '.'] = process.argv.slice(2);
+if (!name) fail('usage: pleach install <adapter> [project-dir]');
 const project = path.resolve(projectArg);
 const config = path.join(project, 'pleach.json');
 if (!fs.existsSync(config)) fail(`${config} not found`);
-install(name, project, config);
+let pin;
+try {
+  pin = JSON.parse(fs.readFileSync(config, 'utf8')).pleach;
+} catch (e) {
+  fail(`${config} is not valid JSON (${e.message})`);
+}
+if (!pin) console.warn(`install: ${config} pins no Pleach version; hooks use absolute paths to this checkout (${path.dirname(BIN)})`);
+install(name, { project, config, pin });
 if (!fs.existsSync(path.join(project, 'AGENTS.md'))) console.warn(`install: warning: ${project} has no AGENTS.md; agent instructions are part of the core`);

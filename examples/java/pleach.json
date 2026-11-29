@@ -4,7 +4,7 @@
   "slots": {
     "format": {
       "status": "native",
-      "command": "node ../../bindings/java/spotless-check.js .pleach/reports/format.json",
+      "command": "node \"$PLEACH_BINDINGS/java/spotless-check.js\" .pleach/reports/format.json",
       "report": { "format": "json" }
     },
     "static-analysis": {

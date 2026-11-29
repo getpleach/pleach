@@ -83,3 +83,23 @@ test('--format json prints run.json on stdout', () => {
   const { stdout, run } = verify(project(), '--format', 'json');
   assert.deepStrictEqual(JSON.parse(stdout), run);
 });
+
+test('a pinned version must match the running Pleach', () => {
+  const { version } = require('../package.json');
+  const dir = project();
+  const file = path.join(dir, 'pleach.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...config, pleach: version }));
+  assert.strictEqual(verify(dir).code, 0);
+  fs.writeFileSync(file, JSON.stringify({ ...config, pleach: '9.9.9' }));
+  const { code, stderr } = verify(dir);
+  assert.strictEqual(code, 2);
+  assert.match(stderr, /pins pleach 9\.9\.9/);
+});
+
+test('slot commands get PLEACH_BINDINGS pointing at the binding helpers', () => {
+  const dir = project({
+    format: { status: 'native', command: 'test -f "$PLEACH_BINDINGS/java/spotless-check.js" && node slot.js 0 .pleach/reports/format.json', report: { format: 'json' } },
+  });
+  assert.strictEqual(verify(dir).code, 0);
+});
