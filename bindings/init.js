@@ -5,6 +5,7 @@
 // declared "empty" (so verify fails until it is filled) and init prints what to add.
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { version } = require('../package.json');
 
 const BINDINGS = { java: require('./java/init'), react: require('./react/init') };
@@ -37,9 +38,10 @@ const filled = binding ? BINDINGS[binding].slots(project) : {};
 const hints = {};
 const slots = {};
 for (const name of LANGUAGE_SLOTS) {
-  const { slot, hint = 'no pom.xml or package.json found; fill this slot by hand' } = filled[name] ?? {};
+  // A filled slot can carry a hint too (something its tool needs that init cannot see in pleach.json).
+  const { slot, hint } = filled[name] ?? { hint: 'no pom.xml or package.json found; fill this slot by hand' };
   slots[name] = slot ?? { status: 'empty' };
-  if (!slot) hints[name] = hint;
+  if (hint) hints[name] = hint;
 }
 // Language-agnostic tools, called from PATH.
 const scan = fs.existsSync(path.join(project, 'src')) ? 'src' : '.';
@@ -66,10 +68,13 @@ console.log(`wrote ${file} (pleach ${version}${binding ? `, binding ${binding}` 
 for (const [name, slot] of Object.entries(slots)) {
   console.log(`  ${name.padEnd(19)} ${slot.status.padEnd(8)}${hints[name] ? ` ${hints[name]}` : ''}`);
 }
-const gitignore = path.join(project, '.gitignore');
-const ignored = fs.existsSync(gitignore) && /^\/?\.pleach\/?$/m.test(fs.readFileSync(gitignore, 'utf8'));
+// verify needs .pleach/ and every report directory ignored by git (it empties them before each run).
+const outputs = ['.pleach/', ...new Set(Object.values(slots).map((s) => s.report?.path).filter((p) => p?.endsWith('/')))];
+const ignored = (p) => spawnSync('git', ['check-ignore', '-q', p], { cwd: project }).status === 0;
+const unignored = outputs.filter((p) => !ignored(p));
+const empty = Object.values(slots).some((s) => s.status === 'empty');
 console.log(`
-Next:${ignored ? '' : '\n  add .pleach/ to .gitignore (reports and run.json go there)'}${Object.keys(hints).length ? '\n  fill the empty slots: verify fails until every core slot runs (see examples/ in the Pleach repo)' : ''}
+Next:${unignored.length ? `\n  add to .gitignore: ${unignored.join(' ')} (reports and build output; verify empties them)` : ''}${empty ? '\n  fill the empty slots: verify fails until every core slot runs (see examples/ in the Pleach repo)' : ''}
   secrets and sast call gitleaks and semgrep from PATH
   npx @getpleach/cli@${version} verify
   npx @getpleach/cli@${version} install null`);

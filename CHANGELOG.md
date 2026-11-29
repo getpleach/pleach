@@ -2,6 +2,12 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- `pleach init` lists every path git must ignore (`.pleach/` and test-report directories such as `target/surefire-reports/`), checked with `git check-ignore`.
+- `pleach init` on Maven warns when the pom uses Error Prone and `.mvn/jvm.config` has no `--add-exports` lines (the build would fail with "An unknown compilation problem occurred").
+- Getting-started guide: [`docs/getting-started.md`](docs/getting-started.md).
+
 ## 0.1.0-beta.2
 
 - `pleach init [--binding java|react] [dir]`: writes a starting `pleach.json`, pinned to the running version. Detects Maven (`pom.xml`) or npm (`package.json`) and fills each slot whose tool is already configured; the others are `empty`, with a hint on what to add. It never changes other project files and never overwrites `pleach.json`. On Maven, `architecture-rules` runs the classes that import ArchUnit and `unit-tests` every other test class.

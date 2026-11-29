@@ -45,7 +45,7 @@ target/          # Maven
 node_modules/    # npm
 ```
 
-`.pleach/reports/` holds the slot reports and `run.json`. Test-report directories (e.g. `target/surefire-reports/`) must be ignored by git, because `verify` empties them before each run; if they are not, `verify` stops with exit `2` and says so.
+`.pleach/reports/` holds the slot reports and `run.json`. Test-report directories (e.g. `target/surefire-reports/`) must be ignored by git, because `verify` empties them before each run. `init` lists the paths that are not ignored yet; if one is still missing, `verify` stops with exit `2` and says so.
 
 ## 4. Fill the empty slots
 
@@ -62,7 +62,7 @@ From [`examples/java`](../examples/java):
 | `architecture-rules` | `archunit-junit5` (test scope) and a test class that imports `com.tngtech.archunit` |
 | `unit-tests` | any other `*Test.java` class (JUnit) |
 
-Error Prone also needs **`.mvn/jvm.config`** (the `--add-exports`/`--add-opens` lines in the sample). Without it the build fails with `An unknown compilation problem occurred`.
+Error Prone also needs **`.mvn/jvm.config`** (the `--add-exports`/`--add-opens` lines in the sample). Without it the build fails with `An unknown compilation problem occurred`; `init` warns when it is missing.
 
 `init` puts the ArchUnit classes it finds in the `architecture-rules` command by name; `unit-tests` runs every other class. If you add an ArchUnit class later, add it to both commands in `pleach.json`.
 
