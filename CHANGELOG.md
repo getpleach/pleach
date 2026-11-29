@@ -2,12 +2,14 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
-## Unreleased
+## 0.1.0-beta.3
 
 - `pleach doctor [dir]`: shows each slot with its status and whether its tool is found, report directories git must ignore, the binding hints `init` gives (e.g. Error Prone without `.mvn/jvm.config`), installed adapters and their capabilities, Node, git, `AGENTS.md` and the devcontainer. It runs no slot and changes no file; exit 0 when nothing needs fixing, 1 otherwise.
 - `pleach init` lists every path git must ignore (`.pleach/` and test-report directories such as `target/surefire-reports/`), checked with `git check-ignore`.
 - `pleach init` on Maven warns when the pom uses Error Prone and `.mvn/jvm.config` has no `--add-exports` lines (the build would fail with "An unknown compilation problem occurred").
 - Getting-started guide: [`docs/getting-started.md`](docs/getting-started.md).
+
+Not yet: `verify --changed-only`.
 
 ## 0.1.0-beta.2
 
