@@ -8,6 +8,7 @@ const { version } = require('../package.json');
 const ROOT = path.join(__dirname, '..');
 // Each command is a script with its own contract; the CLI only dispatches and passes the exit code on.
 const COMMANDS = {
+  init: path.join(ROOT, 'bindings', 'init.js'),
   verify: path.join(ROOT, 'core', 'verify.js'),
   install: path.join(ROOT, 'adapters', 'install.js'),
   'claude-stop-hook': path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js'),
@@ -18,6 +19,8 @@ const HELP = `pleach ${version}
 A framework for running coding agents in a trusted way.
 
 Usage:
+  pleach init [--binding java|react] [dir]
+                                     Write a starting pleach.json for a Maven or npm project
   pleach verify [--config pleach.json] [--slot <name>]... [--format text|json]
                                      Run the slots in pleach.json and write run.json
                                      (exit 0 pass, 1 checks failed, 2 misconfiguration)
