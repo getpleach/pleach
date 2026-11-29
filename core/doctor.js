@@ -1,0 +1,133 @@
+#!/usr/bin/env node
+'use strict';
+// doctor: shows how a project is set up for Pleach and what would stop verify, without running
+// any slot or changing any file. Usage: pleach doctor [project-dir]
+// Exit 0 when nothing needs fixing, 1 when something does.
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync, execFileSync } = require('node:child_process');
+const { version } = require('../package.json');
+const { CORE, ConfigError, loadConfig, checkReportDir, gitInfo } = require('./verify');
+
+const ROOT = path.join(__dirname, '..');
+const BINDINGS = { java: require('../bindings/java/init'), react: require('../bindings/react/init') };
+const ADAPTERS = ['null', 'claude-code'];
+
+const project = path.resolve(process.argv[2] ?? '.');
+let problems = 0;
+const ok = (text) => console.log(`  ok  ${text}`);
+const info = (text) => console.log(`  --  ${text}`);
+const bad = (text) => {
+  problems++;
+  console.log(`  !!  ${text}`);
+};
+const git = (...args) => {
+  try {
+    return execFileSync('git', args, { cwd: project, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+};
+
+// shortcut: looks at the first word of the command only (a tool started by a script is not seen).
+function toolFound(command) {
+  const tool = command.trim().split(/\s+/)[0];
+  if (tool.includes('/')) return fs.existsSync(path.resolve(project, tool));
+  return spawnSync('sh', ['-c', 'command -v "$1"', 'sh', tool], { stdio: 'ignore' }).status === 0;
+}
+
+function environment() {
+  console.log('Environment');
+  const major = Number(process.versions.node.split('.')[0]);
+  (major >= 22 ? ok : bad)(`node ${process.versions.node}${major >= 22 ? '' : ' (Pleach needs >= 22)'}`);
+  try {
+    gitInfo(project);
+    ok('git repository');
+  } catch (e) {
+    bad(e.message);
+  }
+  // Agents read AGENTS.md at the repository root; a project in a subdirectory may have its own.
+  const agents = [project, git('rev-parse', '--show-toplevel')].filter(Boolean).map((d) => path.join(d, 'AGENTS.md')).find((f) => fs.existsSync(f));
+  if (agents) ok(path.relative(project, agents) || 'AGENTS.md');
+  else bad('no AGENTS.md: agent instructions are part of the core');
+  // shortcut: recognises Pleach's own devcontainer by its firewall script; other sandboxes show as "no".
+  if (fs.existsSync('/usr/local/bin/init-firewall.sh')) ok('inside the Pleach devcontainer');
+  else info('not inside the Pleach devcontainer: the agent has your network and file access (see devcontainer/README.md)');
+}
+
+function slots() {
+  console.log('\nSlots (pleach.json)');
+  const file = path.join(project, 'pleach.json');
+  if (!fs.existsSync(file)) return bad(`no pleach.json: run pleach init`);
+  let config;
+  try {
+    config = loadConfig(file);
+  } catch (e) {
+    if (!(e instanceof ConfigError)) throw e;
+    const pin = /pins pleach (\S+),/.exec(e.message)?.[1];
+    return bad(pin ? `${e.message}: run npx @getpleach/cli@${pin} doctor` : e.message);
+  }
+  // Hints from the bindings, as pleach init gives them (e.g. a tool that is missing a config file).
+  const hints = {};
+  for (const name of config.bindings ?? []) {
+    try {
+      for (const [slot, { slot: filled, hint }] of Object.entries(BINDINGS[name]?.slots(project) ?? {})) {
+        // An "add this tool" hint only matters for an empty slot; a hint on a filled one is a warning.
+        if (hint && (filled || config.slots[slot]?.status === 'empty')) hints[slot] = hint;
+      }
+    } catch {
+      // A binding that cannot read the project (e.g. no pom.xml) gives no hints.
+    }
+  }
+  const reportsDir = config.reportsDir ?? '.pleach/reports';
+  for (const [name, slot] of Object.entries(config.slots)) {
+    const line = `${name.padEnd(19)} ${slot.status.padEnd(10)}`;
+    const required = CORE.includes(name) || slot.required === true;
+    if (!slot.command) {
+      if (required) bad(`${line}${hints[name] ?? (slot.status === 'empty' ? 'not filled' : slot.prose)}: verify fails until it runs`);
+      else info(`${line}optional, not run`);
+      continue;
+    }
+    const tool = slot.command.trim().split(/\s+/)[0];
+    const problemsHere = [];
+    if (!toolFound(slot.command)) problemsHere.push(`${tool} not found${tool.includes('/') ? '' : ' on PATH'}`);
+    if (slot.report.path?.endsWith('/')) {
+      try {
+        checkReportDir(name, path.resolve(project, slot.report.path), project, reportsDir);
+      } catch (e) {
+        if (!(e instanceof ConfigError)) throw e;
+        problemsHere.push(e.message.replace(`slot '${name}': `, ''));
+      }
+    }
+    if (hints[name]) problemsHere.push(hints[name]);
+    if (problemsHere.length) bad(`${line}${problemsHere.join('; ')}`);
+    else ok(`${line}${tool}`);
+  }
+  const ignored = spawnSync('git', ['check-ignore', '-q', `${reportsDir}/`], { cwd: project }).status === 0;
+  if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);
+}
+
+function adapters() {
+  console.log('\nAdapters');
+  const hooksDir = git('rev-parse', '--path-format=absolute', '--git-path', 'hooks');
+  const managed = (file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('pleach-managed');
+  const settings = ['settings.json', 'settings.local.json'].map((f) => path.join(project, '.claude', f));
+  const installed = {
+    null: hooksDir !== undefined && ['pre-commit', 'pre-push'].every((h) => managed(path.join(hooksDir, h))),
+    'claude-code': settings.some((f) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('claude-stop-hook')),
+  };
+  const caps = (name) => Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', name, 'adapter.json'), 'utf8')).capabilities);
+  for (const name of ADAPTERS) {
+    if (installed[name]) ok(`${name.padEnd(12)} ${caps(name).join(', ')}`);
+    // null holds the guarantees that work with any agent; the others only add a faster loop.
+    else if (name === 'null') bad(`${name.padEnd(12)} not installed: nothing runs verify on commit or push (pleach install null)`);
+    else info(`${name.padEnd(12)} not installed: no ${caps(name).filter((c) => !caps('null').includes(c)).join(', ')} (pleach install ${name})`);
+  }
+}
+
+console.log(`pleach doctor ${version} (${project})\n`);
+environment();
+slots();
+adapters();
+console.log(`\ndoctor: ${problems ? `${problems} to fix (exit 1)` : 'nothing to fix (exit 0)'}`);
+process.exitCode = problems ? 1 : 0;

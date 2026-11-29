@@ -7,7 +7,7 @@ The agent accelerates, it does not guarantee (`docs/design.md` §7). The `null` 
 | [`null`](null) | git `pre-commit` and `pre-push` hooks that run `verify` | instructions (`AGENTS.md`), quality gates |
 | [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.local.json` | instructions (`AGENTS.md`, read natively), agent loop |
 
-Each `adapter.json` declares the capabilities the adapter covers, as input for a future `pleach doctor`.
+Each `adapter.json` declares the capabilities the adapter covers, `pleach doctor` shows the ones that are installed and what is missing.
 
 ## Install
 

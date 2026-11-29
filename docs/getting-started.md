@@ -79,7 +79,14 @@ From [`examples/react`](../examples/react):
 
 The sample's architecture test uses Vitest globals: copy **`vitest.config.ts`** too (`globals: true`; `environment: "jsdom"` only if you test components).
 
-## 5. `pleach verify`
+## 5. `pleach doctor`, then `pleach verify`
+
+```sh
+npx @getpleach/cli@<version> doctor
+```
+
+`doctor` runs no slot and changes no file. It lists each slot with its tool, and marks with `!!` what would stop `verify`: an empty slot, a tool not on `PATH`, a report directory git does not ignore, a missing `.mvn/jvm.config`, no `AGENTS.md`, git hooks not installed. Exit `0` when nothing needs fixing, `1` otherwise. Run it first on a new clone, too.
+
 
 ```sh
 npx @getpleach/cli@<version> verify
