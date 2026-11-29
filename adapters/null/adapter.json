@@ -1,0 +1,9 @@
+{
+  "name": "null",
+  "description": "No agent integration: AGENTS.md plus git hooks. Proves the core stands on its own.",
+  "requires": [],
+  "capabilities": {
+    "instructions": "AGENTS.md (read by the agent, or by humans)",
+    "quality-gates": "git pre-commit and pre-push hooks run verify"
+  }
+}

@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+'use strict';
+// Claude Code Stop hook: runs verify when Claude is about to stop.
+// Usage (written by adapters/install.js): node stop-hook.js <verify.js> <pleach.json>
+// Exit 0 lets Claude stop; exit 2 sends stderr to Claude and makes it continue.
+// Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude cannot fix does not loop forever.
+const { spawnSync } = require('node:child_process');
+
+const [verify, config] = process.argv.slice(2);
+const run = spawnSync(process.execPath, [verify, '--config', config], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+if (run.status === 0) process.exit(0);
+
+const tail = (text, n) => (text ?? '').trimEnd().split('\n').slice(-n).join('\n');
+const summary = (run.stdout ?? '').trim();
+if (run.status === 1) {
+  console.error(`pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast tool output:\n${tail(run.stderr, 60)}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: node ${verify} --config ${config} --slot <name>`);
+  process.exit(2);
+}
+// Misconfiguration or crash (e.g. Docker not running): usually not something Claude can fix, so do not block.
+console.error(`pleach verify could not run (exit ${run.status}): ${tail(run.stderr, 20)}`);
+process.exit(1);
