@@ -1,0 +1,22 @@
+name: Feature request
+description: A slot, binding, adapter or command Pleach should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: The situation where you needed it, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How it could work. Mention anything in docs/design.md it would change.
+  - type: checkboxes
+    id: tier
+    attributes:
+      label: Scope
+      options:
+        - label: It changes the slot contract, schemas, public CLI behaviour or security (T2), or it needs a new dependency.

@@ -48,6 +48,10 @@ Found a bug or a confusing step? [Open an issue](https://github.com/getpleach/pl
 - **Language-agnostic slots** (format, static analysis, architecture rules, tests, mutation, ...) filled by language bindings.
 - **Required core, optional modules** — use only what your project needs.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately ([SECURITY.md](SECURITY.md)).
+
 ## License
 
 [MIT](LICENSE)
