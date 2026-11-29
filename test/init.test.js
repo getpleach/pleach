@@ -1,0 +1,77 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { CORE } = require('./helpers');
+
+const ROOT = path.join(__dirname, '..');
+const BIN = path.join(ROOT, 'bin', 'pleach.js');
+const { version } = require('../package.json');
+
+const init = (...args) => spawnSync('node', [BIN, 'init', ...args], { encoding: 'utf8' });
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pleach-init-'));
+const read = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'));
+
+// A copy of a sample without its pleach.json or build output.
+function sample(name) {
+  const dir = tmp();
+  fs.cpSync(path.join(ROOT, 'examples', name), dir, {
+    recursive: true,
+    filter: (src) => !/[/\\](node_modules|target|\.pleach|pleach\.json)$/.test(src),
+  });
+  return dir;
+}
+
+for (const name of ['java', 'react']) {
+  test(`init on examples/${name} regenerates its pleach.json, pinned`, () => {
+    const dir = sample(name);
+    const r = init(dir);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const expected = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', name, 'pleach.json'), 'utf8'));
+    assert.deepStrictEqual(read(dir), { ...expected, pleach: version });
+    assert.doesNotMatch(r.stdout, /empty/);
+  });
+}
+
+test('init without a known project: language slots empty, with hints', () => {
+  const dir = tmp();
+  const r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const config = read(dir);
+  assert.deepStrictEqual(Object.keys(config.slots), CORE);
+  assert.deepStrictEqual(config.bindings, []);
+  for (const slot of ['format', 'static-analysis', 'architecture-rules', 'unit-tests']) assert.strictEqual(config.slots[slot].status, 'empty');
+  assert.match(r.stdout, /add \.pleach\/ to \.gitignore/);
+  assert.match(r.stdout, /fill the empty slots/);
+});
+
+test('init reports missing tools and more than one test class (#24)', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project><artifactId>junit-jupiter</artifactId></project>');
+  const tests = path.join(dir, 'src', 'test', 'java', 'a');
+  fs.mkdirSync(tests, { recursive: true });
+  for (const c of ['ATest', 'BTest']) fs.writeFileSync(path.join(tests, `${c}.java`), `package a;\nclass ${c} {}\n`);
+  const r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(Object.values(read(dir).slots).slice(0, 4).every((s) => s.status === 'empty'));
+  assert.match(r.stdout, /spotless-maven-plugin/);
+  assert.match(r.stdout, /2 unit test classes.*#24/);
+});
+
+test('init never overwrites pleach.json; asks to choose between two bindings', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project/>');
+  fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+  const both = init(dir);
+  assert.strictEqual(both.status, 1);
+  assert.match(both.stderr, /--binding/);
+  assert.strictEqual(init('--binding', 'react', dir).status, 0);
+  assert.strictEqual(read(dir).bindings[0], 'react');
+  fs.writeFileSync(path.join(dir, 'pleach.json'), 'mine');
+  const again = init(dir);
+  assert.strictEqual(again.status, 1);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'), 'mine');
+});

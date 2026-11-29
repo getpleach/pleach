@@ -6,7 +6,7 @@ Instructions for coding agents working on this repository. This file is the sour
 
 Pleach is a framework for running coding agents in a trusted way: trust comes from output that is cheap to verify, not from the model. The project is in the design phase. Read [`docs/design.md`](docs/design.md) before any non-trivial change; it holds the principles, the proposed architecture and the next steps.
 
-Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` and `pleach install`; releases are published as `@getpleach/cli` (see `CHANGELOG.md`).
+Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach init`, `pleach verify` and `pleach install`; releases are published as `@getpleach/cli` (see `CHANGELOG.md`).
 
 ## Layout
 
@@ -17,7 +17,8 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` an
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
 - `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config (`pleach.json`) and `run.json`.
 - `core/verify.js` — `verify` script (Node, no dependencies); tests in `test/`.
-- `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report.
+- `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, and each binding's `init.js` (which tools fill which slot).
+- `bindings/init.js` — `pleach init`: writes a starting `pleach.json`, never other project files.
 - `adapters/` — `null` (git hooks) and `claude-code` (Stop hook) adapters, installed with `pleach install` (see `adapters/README.md`).
 - `examples/java/`, `examples/react/` — tiny sample projects filling all core slots (see `examples/README.md`).
 - `docs/design.md` — design notes. Items marked **(proposed)** are starting points, not decisions.
@@ -25,9 +26,9 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` an
 
 ## Commands
 
-- `npm test` — tests for `core/verify.js` and `adapters/` (Node's built-in test runner). Run before every commit.
+- `npm test` — tests for `core/verify.js`, `pleach init` and `adapters/` (Node's built-in test runner). Run before every commit.
 - `node bin/pleach.js --help` — smoke test of the CLI.
-- `node ../../bin/pleach.js verify` from `examples/java` or `examples/react` — run the samples (needs gitleaks and semgrep, or run inside the devcontainer; see `examples/README.md`). Run after changing `core/verify.js` or `bindings/`.
+- `node ../../bin/pleach.js verify` from `examples/java` or `examples/react` — run the samples (needs gitleaks and semgrep, or run inside the devcontainer; see `examples/README.md`). Run after changing `core/verify.js` or `bindings/`. A sample's `pleach.json` must stay what `pleach init` generates for it (tested).
 
 ## Rules
 
@@ -36,7 +37,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` an
 - **Protected paths.** `.github/`, `.devcontainer/` and `devcontainer/` are read-only inside the devcontainer; changing them is a T2 change (`docs/design.md` §5, §13). Do not work around it.
 - **Agent-agnostic.** Anything that matters lives in the repo (this file, scripts, CI), never only in one agent's config.
 - **Constraints over prose.** When a correction repeats, propose a check (script, hook, CI step) instead of adding a rule here.
-- Keep `bin/pleach.js`, `core/verify.js`, `adapters/install.js` and `adapters/claude-code/stop-hook.js` executable (`chmod +x`).
+- Keep `bin/pleach.js`, `bindings/init.js`, `core/verify.js`, `adapters/install.js` and `adapters/claude-code/stop-hook.js` executable (`chmod +x`).
 - `core/verify.js` stays dependency-free; tool dependencies belong to the projects (and samples) that use them.
 - Write code, docs and commit messages in English.
 

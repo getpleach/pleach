@@ -2,6 +2,10 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- `pleach init [--binding java|react] [dir]`: writes a starting `pleach.json`, pinned to the running version. Detects Maven (`pom.xml`) or npm (`package.json`) and fills each slot whose tool is already configured; the others are `empty`, with a hint on what to add. It never changes other project files and never overwrites `pleach.json`.
+
 ## 0.1.0-beta.1
 
 First usable pre-release (milestone "v0.1 beta", not complete yet).
