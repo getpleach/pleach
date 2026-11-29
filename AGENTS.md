@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents working on this repository. This file is the source of truth: agent-specific files (`CLAUDE.md`, ...) import it and add nothing that matters only to one agent.
+Instructions for coding agents working on this repository. This file is the source of truth. Claude Code (v2.1.281+) reads it directly, so there is no `CLAUDE.md`. Do not copy rules into agent-specific files: an agent that cannot read `AGENTS.md` gets a file that only imports it.
 
 ## What this is
 
