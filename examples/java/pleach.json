@@ -9,8 +9,8 @@
     },
     "static-analysis": {
       "status": "native",
-      "command": "mvn -q -B checkstyle:check compile",
-      "report": { "format": "sarif" }
+      "command": "mvn -q -B checkstyle:check compile pmd:check",
+      "report": { "format": "sarif", "path": ".pleach/reports/static-analysis/" }
     },
     "architecture-rules": {
       "status": "native",

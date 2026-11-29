@@ -45,7 +45,7 @@ Rules `verify` enforces (not expressible in the schema):
 - Core slots are always required; `required: false` on a core slot is a misconfiguration (exit `2`).
 - A core slot that is `prose-only` or `empty` fails `verify` (see `slots.md`). In the example above `sast: empty` makes `verify` fail until it is filled.
 - Default report path is `<reportsDir>/<slot>.<ext>` (`.xml`, `.sarif`, `.json`) **(proposed)**.
-- A report path ending in `/` is a directory of reports, e.g. one JUnit file per test class. `verify` empties it before the slot runs and needs at least one `*.<ext>` file in it afterwards. It must be a build output: inside the project, ignored by git, with no tracked file, and not holding `reportsDir` (otherwise exit `2`, before any slot runs).
+- A report path ending in `/` is a directory of reports, e.g. one JUnit file per test class. `verify` empties it before the slot runs and needs at least one `*.<ext>` file in it afterwards (for SARIF also `*.sarif.json`). It must be a build output: inside the project, ignored by git, with no tracked file, and not holding `reportsDir` (otherwise exit `2`, before any slot runs).
 
 ## `run.json`
 

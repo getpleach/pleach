@@ -5,7 +5,7 @@ Two tiny projects, one per binding, that fill all six core slots with real tools
 | Slot | [`java/`](java) (Maven) | [`react/`](react) (npm) |
 |---|---|---|
 | `format` | Spotless (google-java-format) | Prettier |
-| `static-analysis` | Checkstyle (SARIF) + Error Prone, warnings as errors | ESLint (SARIF) + `tsc --strict` |
+| `static-analysis` | Checkstyle and PMD (SARIF, one directory) + Error Prone, warnings as errors | ESLint (SARIF, with size and complexity limits) + `tsc --strict` |
 | `architecture-rules` | ArchUnit: `domain` must not depend on `app` | dependency-cruiser: same rule |
 | `unit-tests` | JUnit | Vitest + Testing Library |
 | `secrets` | gitleaks | gitleaks |

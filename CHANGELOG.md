@@ -2,6 +2,13 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- Java binding: PMD in `static-analysis`. When the pom has `maven-pmd-plugin`, `pleach init` runs `checkstyle:check compile pmd:check` and reads `.pleach/reports/static-analysis/` (Checkstyle and PMD SARIF); `init` and `doctor` flag the two PMD traps (the SARIF renderer class name, `pmd-core` not overridden with `pmd-java`). `examples/java` uses PMD with a size and complexity ruleset (#39).
+- React sample: ESLint `complexity`, `max-depth`, `max-lines` and `max-lines-per-function` limits (#39).
+- `verify` counts `*.sarif.json` files as SARIF in a report directory (PMD writes `pmd.sarif.json`).
+- `pleach init` no longer lists a path to ignore that another listed path already covers.
+
 ## 0.1.0-beta.3
 
 - `pleach doctor [dir]`: shows each slot with its status and whether its tool is found, report directories git must ignore, the binding hints `init` gives (e.g. Error Prone without `.mvn/jvm.config`), installed adapters and their capabilities, Node, git, `AGENTS.md` and the devcontainer. It runs no slot and changes no file; exit 0 when nothing needs fixing, 1 otherwise.

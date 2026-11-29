@@ -13,6 +13,8 @@ const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', '
 const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
 const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
 const EXIT = { pass: 0, fail: 1, error: 2 };
+// SARIF files may also end in .sarif.json (SARIF 2.1.0 §3.2); PMD's SARIF renderer writes that.
+const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
 const BINDINGS = path.join(__dirname, '..', 'bindings');
 
@@ -112,7 +114,7 @@ function runSlot(name, slot, root, reportsDir) {
   const exitCode = run.status ?? -1; // null when killed by a signal
   let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
   const wrote = isDir
-    ? fs.existsSync(reportFile) && fs.readdirSync(reportFile).some((f) => f.endsWith(`.${EXT[format]}`))
+    ? fs.existsSync(reportFile) && fs.readdirSync(reportFile).some((f) => isReport(f, format))
     : fs.existsSync(reportFile);
   if (!wrote) {
     console.error(`verify: slot '${name}' wrote no report at ${report.path}${isDir ? `*.${EXT[format]}` : ''}`);

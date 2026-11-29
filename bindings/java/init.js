@@ -40,14 +40,27 @@ function slots(dir) {
     pom.includes('error_prone_core') && !(fs.existsSync(jvmConfig) && fs.readFileSync(jvmConfig, 'utf8').includes('--add-exports'))
       ? 'Error Prone needs .mvn/jvm.config with the --add-exports/--add-opens lines (copy it from examples/java)'
       : undefined;
+  // PMD (size and complexity) joins Checkstyle in static-analysis; both write SARIF into one report directory.
+  const pmd = has('maven-pmd-plugin');
+  const pmdHint = !pmd
+    ? undefined
+    : !pom.includes('net.sourceforge.pmd.renderers.SarifRenderer')
+      ? 'PMD needs <format>net.sourceforge.pmd.renderers.SarifRenderer</format> (plain "sarif" is not found)'
+      : has('pmd-java') && !has('pmd-core')
+        ? 'override pmd-core with the same version as pmd-java (otherwise NoSuchMethodError)'
+        : undefined;
+  const staticAnalysis = pmd
+    ? { status: 'native', command: 'mvn -q -B checkstyle:check compile pmd:check', report: { format: 'sarif', path: '.pleach/reports/static-analysis/' } }
+    : { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } };
+  const staticHints = [errorProneHint, pmdHint].filter(Boolean).join('; ') || undefined;
   return {
     format: has('spotless-maven-plugin')
       ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/java/spotless-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
       : { hint: 'add spotless-maven-plugin to pom.xml' },
     'static-analysis':
       has('maven-checkstyle-plugin') && /<outputFileFormat>\s*sarif\s*</.test(pom)
-        ? { slot: { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } }, hint: errorProneHint }
-        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror is recommended; it needs .mvn/jvm.config, see examples/java)' },
+        ? { slot: staticAnalysis, hint: staticHints }
+        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror, and PMD for size and complexity, are recommended; see examples/java)' },
     // ArchUnit tests are found by import; init lists the ones it sees; add later ones to -Dtest by hand.
     'architecture-rules':
       has('archunit-junit5') && arch.length

@@ -112,7 +112,7 @@ Slot status values: `native` (language binding), `generic` (language-agnostic to
 | Slot | Core? | Java binding | React/TS binding | Generic fallback |
 |---|---|---|---|---|
 | format | yes | Spotless | Prettier | — |
-| static-analysis | yes | Error Prone, Checkstyle | ESLint, `tsc --strict` | Semgrep |
+| static-analysis | yes | Error Prone, Checkstyle, PMD | ESLint (incl. size and complexity rules), `tsc --strict` | Semgrep |
 | architecture-rules | yes | ArchUnit | dependency-cruiser, eslint-plugin-boundaries | ast-grep |
 | unit-tests | yes | JUnit | Vitest + Testing Library | — |
 | secrets | yes | gitleaks | gitleaks | gitleaks |

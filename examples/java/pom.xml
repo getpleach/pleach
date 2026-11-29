@@ -84,7 +84,34 @@
           <failOnViolation>true</failOnViolation>
           <violationSeverity>warning</violationSeverity>
           <outputFileFormat>sarif</outputFileFormat>
-          <outputFile>${project.basedir}/.pleach/reports/static-analysis.sarif</outputFile>
+          <outputFile>${project.basedir}/.pleach/reports/static-analysis/checkstyle.sarif</outputFile>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <version>3.28.0</version>
+        <dependencies>
+          <!-- pmd-core and pmd-java must have the same version. -->
+          <dependency>
+            <groupId>net.sourceforge.pmd</groupId>
+            <artifactId>pmd-core</artifactId>
+            <version>7.30.0</version>
+          </dependency>
+          <dependency>
+            <groupId>net.sourceforge.pmd</groupId>
+            <artifactId>pmd-java</artifactId>
+            <version>7.30.0</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <rulesets>
+            <ruleset>pmd.xml</ruleset>
+          </rulesets>
+          <printFailingErrors>true</printFailingErrors>
+          <linkXRef>false</linkXRef>
+          <format>net.sourceforge.pmd.renderers.SarifRenderer</format>
+          <targetDirectory>${project.basedir}/.pleach/reports/static-analysis</targetDirectory>
         </configuration>
       </plugin>
     </plugins>

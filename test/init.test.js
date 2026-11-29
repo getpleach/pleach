@@ -110,3 +110,25 @@ test('init lists outputs git must ignore, and flags Error Prone without .mvn/jvm
   assert.strictEqual(r.status, 0, r.stderr);
   assert.doesNotMatch(r.stdout, /Error Prone|add to \.gitignore/);
 });
+
+test('init on Maven with PMD: static-analysis reads a SARIF directory; hints for PMD traps', () => {
+  const dir = tmp();
+  const pom = (pmd) => fs.writeFileSync(path.join(dir, 'pom.xml'), `<project><artifactId>maven-checkstyle-plugin</artifactId><outputFileFormat>sarif</outputFileFormat><artifactId>maven-pmd-plugin</artifactId>${pmd}</project>`);
+  const run = () => {
+    fs.rmSync(path.join(dir, 'pleach.json'), { force: true });
+    const r = init(dir);
+    assert.strictEqual(r.status, 0, r.stderr);
+    return r;
+  };
+  pom('<format>sarif</format>');
+  assert.match(run().stdout, /static-analysis\s+native\s+PMD needs <format>net\.sourceforge\.pmd\.renderers\.SarifRenderer/);
+  pom('<format>net.sourceforge.pmd.renderers.SarifRenderer</format><artifactId>pmd-java</artifactId>');
+  assert.match(run().stdout, /override pmd-core with the same version as pmd-java/);
+  pom('<format>net.sourceforge.pmd.renderers.SarifRenderer</format><artifactId>pmd-core</artifactId><artifactId>pmd-java</artifactId>');
+  assert.doesNotMatch(run().stdout, /PMD needs|pmd-core/);
+  assert.deepStrictEqual(read(dir).slots['static-analysis'], {
+    status: 'native',
+    command: 'mvn -q -B checkstyle:check compile pmd:check',
+    report: { format: 'sarif', path: '.pleach/reports/static-analysis/' },
+  });
+});
