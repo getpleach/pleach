@@ -6,6 +6,33 @@
 
 > ⚠️ Beta in progress: pre-releases are on npm as `@getpleach/cli@beta` (see [CHANGELOG](CHANGELOG.md) and the [v0.1 beta milestone](https://github.com/getpleach/pleach/milestone/1)).
 
+## Try the beta
+
+You need Node >= 22 and git, plus [gitleaks](https://github.com/gitleaks/gitleaks) and [Semgrep](https://semgrep.dev) (e.g. `brew install gitleaks semgrep`), and whatever your project builds with (JDK and Maven, or npm).
+
+From the root of a Maven or npm project in a git repository:
+
+```sh
+npx @getpleach/cli@beta init
+```
+
+`init` writes `pleach.json`, pinned to the exact Pleach version, and prints the next commands with that version. It never changes other files. For each slot (format, static analysis, architecture rules, unit tests, secrets, SAST) it uses the tool your project already has; a slot with no tool is left `empty` with a hint on what to add, and `verify` fails until every slot runs. The samples in [`examples/`](examples) show a complete setup for Java (Spotless, Checkstyle, Error Prone, ArchUnit, JUnit) and React/TypeScript (Prettier, ESLint, tsc, dependency-cruiser, Vitest).
+
+Then, with the version `init` printed:
+
+```sh
+npx @getpleach/cli@<version> verify          # exit 0 pass, 1 a check failed, 2 misconfigured
+npx @getpleach/cli@<version> install null    # run verify on every commit and push (once per clone)
+```
+
+Add `.pleach/` (reports and `run.json`) to `.gitignore`. Optional:
+
+- `install claude-code` adds a Stop hook to `.claude/settings.json`, so Claude Code keeps working until `verify` passes ([`adapters/`](adapters/README.md)).
+- Run the agent in the [devcontainer](devcontainer/README.md): outbound network allowlist, read-only protected paths.
+- Run `verify` in CI too.
+
+Found a bug or a confusing step? [Open an issue](https://github.com/getpleach/pleach/issues/new): that is the point of the beta.
+
 ## Principles
 
 - **Constraints over prose.** Deterministic checks (types, lint, architecture rules, tests) beat instructions the agent may ignore.

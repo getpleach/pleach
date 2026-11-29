@@ -32,6 +32,9 @@ for (const name of ['java', 'react']) {
     assert.strictEqual(r.status, 0, r.stderr);
     const expected = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', name, 'pleach.json'), 'utf8'));
     assert.deepStrictEqual(read(dir), { ...expected, pleach: version });
+    // Same text too (the sample is Prettier-formatted), so a fresh pleach.json passes the format slot.
+    const text = fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8').replace(`  "pleach": "${version}",\n`, '');
+    assert.strictEqual(text, fs.readFileSync(path.join(ROOT, 'examples', name, 'pleach.json'), 'utf8'));
     assert.doesNotMatch(r.stdout, /empty/);
   });
 }
