@@ -1,0 +1,48 @@
+# Publishes @getpleach/cli to npm when a version tag (v1.2.3, v1.2.3-beta.0) is pushed.
+# Publishing is a T2 step (docs/design.md §5): the job waits in the "release" environment until a
+# required reviewer approves it, so creating a tag alone publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC, no token stored) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check tag, version and branch
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(node -p "require('./package.json').version")" \
+            || { echo "::error::tag $GITHUB_REF_NAME does not match package.json version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::tag $GITHUB_REF_NAME is not on main"; exit 1; }
+          # Trusted publishing needs npm >= 11.5.1.
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a==11&&(b>5||(b==5&&c>=1)))?0:1)' "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) is too old for trusted publishing"; exit 1; }
+      - run: npm test
+      # Pre-releases (1.2.3-beta.0) go to the npm dist-tag named after them (beta); releases to latest.
+      - name: Publish
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in
+            *-*) tag="${version#*-}"; tag="${tag%%.*}" ;;
+            *) tag=latest ;;
+          esac
+          npm publish --access public --provenance --tag "$tag"

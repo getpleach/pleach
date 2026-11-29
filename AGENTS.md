@@ -6,11 +6,12 @@ Instructions for coding agents working on this repository. This file is the sour
 
 Pleach is a framework for running coding agents in a trusted way: trust comes from output that is cheap to verify, not from the model. The project is in the design phase. Read [`docs/design.md`](docs/design.md) before any non-trivial change; it holds the principles, the proposed architecture and the next steps.
 
-Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` and `pleach install`; the published `@getpleach/cli@0.0.1` is still the old placeholder.
+Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` and `pleach install`; releases are published as `@getpleach/cli` (see `CHANGELOG.md`).
 
 ## Layout
 
 - `.devcontainer/`, `devcontainer/` — sandbox for this repo, and the reusable template it is built from (see `devcontainer/README.md`).
+- `.github/workflows/release.yml` — publishes to npm on a version tag, after approval in the `release` environment.
 - `.github/workflows/ci.yml` — CI: `npm test` on Node 22/24/26 and `verify` on both samples, for every pull request.
 - `bin/pleach.js` — CLI (Node >= 22, CommonJS, no dependencies); dispatches to the scripts below.
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
@@ -38,6 +39,11 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` an
 - Keep `bin/pleach.js`, `core/verify.js`, `adapters/install.js` and `adapters/claude-code/stop-hook.js` executable (`chmod +x`).
 - `core/verify.js` stays dependency-free; tool dependencies belong to the projects (and samples) that use them.
 - Write code, docs and commit messages in English.
+
+## Releases
+
+- Releasing is a human decision (T2). Agents prepare the release PR (version in `package.json`, `CHANGELOG.md`) but never create version tags or publish.
+- After the PR is merged, a maintainer tags the merge commit on `main` (`git tag v<version>`, pushed), then approves the `release` job.
 
 ## Git
 
