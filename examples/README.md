@@ -15,7 +15,7 @@ Helpers that turn a tool's output into the slot report live in [`bindings/`](../
 
 ## Run
 
-Requirements: Node >= 18, Docker; for Java also JDK 25 and Maven.
+Requirements: Node >= 22, Docker; for Java also JDK 25 and Maven.
 
 ```sh
 cd examples/java && node ../../core/verify.js

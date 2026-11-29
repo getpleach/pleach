@@ -11,5 +11,5 @@
   "scripts": { "test": "node --test \"test/*.test.js\"" },
   "bin": { "pleach": "bin/pleach.js" },
   "files": ["bin/", "README.md", "LICENSE"],
-  "engines": { "node": ">=18" }
+  "engines": { "node": ">=22" }
 }
