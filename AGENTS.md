@@ -12,6 +12,7 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 
 - `bin/pleach.js` — placeholder CLI (Node >= 18, CommonJS, no dependencies).
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
+- `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config and `run.json`.
 - `docs/design.md` — design notes. Items marked **(proposed)** are starting points, not decisions.
 - `package.json` — npm package `@getpleach/cli`.
 

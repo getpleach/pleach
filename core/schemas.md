@@ -1,0 +1,80 @@
+# Schemas: config and `run.json`
+
+> Status: **draft**. Step 3 of "Suggested next steps" in [`docs/design.md`](../docs/design.md). Builds on [`slots.md`](slots.md). Everything marked **(proposed)** is a starting point, not a decision.
+
+Two JSON Schemas (draft 2020-12) are the source of truth; this page explains them.
+
+| Schema | Describes | Written by | Read by |
+|---|---|---|---|
+| [`schemas/config.schema.json`](schemas/config.schema.json) | a project's slots and how each is filled | humans (T2 change, protected path) | `verify`, `pleach doctor` |
+| [`schemas/run.schema.json`](schemas/run.schema.json) | one `verify` run | `verify` | humans, CI, benchmark, decision layer |
+
+Both carry `"version": 1`. A breaking change bumps it.
+
+## Config
+
+File: `pleach.yaml` at the project root **(proposed; name and format are an open question in `docs/design.md` §15)**. The schema validates the parsed content, so it works for YAML or JSON alike.
+
+```yaml
+version: 1
+bindings: [java]
+reportsDir: .pleach/reports        # default
+slots:
+  format:             { status: native, command: ./gradlew spotlessCheck, report: { format: json } }
+  static-analysis:    { status: native, command: ./gradlew check -x test, report: { format: sarif } }
+  architecture-rules: { status: native, command: ./gradlew archTest, report: { format: junit-xml } }
+  unit-tests:         { status: native, command: ./gradlew test, report: { format: junit-xml } }
+  secrets:            { status: generic, command: gitleaks detect --report-format sarif --report-path .pleach/reports/secrets.sarif, report: { format: sarif } }
+  sast:               { status: empty }
+  mutation:           { status: native, required: true, command: ./gradlew pitest, report: { format: json } }
+```
+
+Rules the schema enforces:
+
+- All six core slots must be declared, even if `prose-only` or `empty`: a gap is written down, never implied.
+- `native` / `generic` need `command` and `report`; `prose-only` needs `prose` (where the instruction lives) and no `command`; `empty` has neither.
+- Report format is one of `junit-xml`, `sarif`, `json`.
+
+Rules `verify` enforces (not expressible in the schema):
+
+- Core slots are always required; `required: false` on a core slot is a misconfiguration (exit `2`).
+- A core slot that is `prose-only` or `empty` fails `verify` (see `slots.md`). In the example above `sast: empty` makes `verify` fail until it is filled.
+- Default report path is `<reportsDir>/<slot>.<ext>` (`.xml`, `.sarif`, `.json`) **(proposed)**.
+
+## `run.json`
+
+Written to `<reportsDir>/run.json` **(proposed)** at the end of every `verify` run, also on failure.
+
+```json
+{
+  "version": 1,
+  "id": "6f1c2e0a-8b4d-4c3e-9a7f-2d5b1e8c4a90",
+  "startedAt": "2026-11-29T10:00:00Z",
+  "finishedAt": "2026-11-29T10:01:12Z",
+  "tool": { "name": "pleach", "version": "0.1.0" },
+  "git": { "commit": "838ea3a", "branch": "feature/x", "dirty": false },
+  "options": { "changedOnly": false },
+  "context": { "trigger": "agent", "agent": "claude-code", "adapter": "claude-code", "tier": "T1" },
+  "slots": [
+    { "name": "unit-tests", "status": "native", "required": true, "outcome": "fail", "exitCode": 1, "durationMs": 41000,
+      "report": { "format": "junit-xml", "path": ".pleach/reports/unit-tests.xml" },
+      "summary": { "total": 120, "failed": 2 } },
+    { "name": "sast", "status": "empty", "required": true, "outcome": "not-run" }
+  ],
+  "result": { "outcome": "fail", "exitCode": 1 }
+}
+```
+
+Rules `verify` guarantees (not expressible in the schema):
+
+- `result.exitCode` is the process exit code: `0` ⇔ `outcome: pass`, `1` ⇔ `fail`, `2` ⇔ `error`.
+- `pass` only if every required slot has `outcome: pass`. A required slot with `not-run` because it is `prose-only`/`empty` counts as a failure.
+- A slot's `outcome` comes from its exit code (`0` pass, `1` fail, `2` or anything else error).
+- `context` is optional: a run triggered by a git hook with no agent is still a complete run.
+
+## Open questions
+
+- Config file name and format (`pleach.yaml` vs `pleach.json`). YAML is friendlier to write but needs a parser: a dependency for a Node CLI, which is a T2 decision.
+- Benchmark metrics from `docs/design.md` §12 (iterations, tokens, human interventions, later reverts) describe an agent *task*, not a `verify` run. Proposal: a separate benchmark record that references one or more `run.json` by `id`, rather than growing this schema.
+- Where the decision layer records its proposal and the human decision (shadow mode).
+- Whether `run.json` history is kept (e.g. `.pleach/runs/<id>.json`) or only the latest.

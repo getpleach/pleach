@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/getpleach/pleach/core/schemas/config.schema.json",
+  "title": "Pleach project config",
+  "description": "Which slots a project has, how each is filled and where reports go. See core/schemas.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "slots"],
+  "properties": {
+    "version": {
+      "description": "Config schema version.",
+      "const": 1
+    },
+    "bindings": {
+      "description": "Language bindings in use, e.g. java, react.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/name" },
+      "uniqueItems": true
+    },
+    "reportsDir": {
+      "description": "Directory for per-slot reports and run.json, relative to the project root.",
+      "type": "string",
+      "default": ".pleach/reports"
+    },
+    "slots": {
+      "description": "Every core slot must be declared, even when prose-only or empty, so the gap stays visible.",
+      "type": "object",
+      "required": ["format", "static-analysis", "architecture-rules", "unit-tests", "secrets", "sast"],
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/slot" }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["native", "generic", "prose-only", "empty"] },
+        "required": {
+          "description": "Whether a failure fails verify. Core slots are always required; optional slots default to false.",
+          "type": "boolean"
+        },
+        "command": {
+          "description": "Non-interactive command. Exit 0 pass, 1 failures, 2 misconfiguration.",
+          "type": "string",
+          "minLength": 1
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format"],
+          "properties": {
+            "format": { "enum": ["junit-xml", "sarif", "json"] },
+            "path": {
+              "description": "Where the command writes its report. Default: <reportsDir>/<slot>.<ext>.",
+              "type": "string"
+            }
+          }
+        },
+        "prose": {
+          "description": "For prose-only: where the instruction lives, e.g. AGENTS.md#rules.",
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["native", "generic"] } } },
+          "then": { "required": ["command", "report"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "prose-only" } } },
+          "then": { "required": ["prose"], "not": { "required": ["command"] } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "empty" } } },
+          "then": { "not": { "anyOf": [{ "required": ["command"] }, { "required": ["prose"] }] } }
+        }
+      ]
+    }
+  }
+}
