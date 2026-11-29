@@ -11,7 +11,7 @@ Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints h
 ## Layout
 
 - `.github/workflows/ci.yml` — CI: `npm test` on Node 22/24/26 and `verify` on both samples, for every pull request.
-- `bin/pleach.js` — placeholder CLI (Node >= 18, CommonJS, no dependencies).
+- `bin/pleach.js` — placeholder CLI (Node >= 22, CommonJS, no dependencies).
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
 - `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config (`pleach.json`) and `run.json`.
 - `core/verify.js` — `verify` script (Node, no dependencies); tests in `test/`.
