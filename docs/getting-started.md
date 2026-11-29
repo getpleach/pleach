@@ -115,6 +115,8 @@ npx @getpleach/cli@<version> verify --slot mutation
 
 Java: add `pitest-maven` with `pitest-junit5-plugin` to the pom, as in [`examples/java`](../examples/java), with `<outputFormats><param>XML</param></outputFormats>`, `<timestampedReports>false</timestampedReports>` and a `<mutationThreshold>`: PIT's threshold decides pass or fail. `init` then adds the slot; its report (`.pleach/reports/mutation.json`) lists the score and the mutants no test catches, with file and line.
 
+React/TypeScript: add `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, and a `stryker.config.json` as in [`examples/react`](../examples/react) with `"reporters": ["json", ...]`, a `jsonReporter.fileName` (the sample uses `.pleach/stryker/mutation.json`, already ignored by git) and `thresholds.break`, which decides pass or fail. Same report as Java.
+
 ## 6. Run it on every commit and in the agent loop
 
 ```sh

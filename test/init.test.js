@@ -153,3 +153,20 @@ test('init on Maven with PIT: an on-demand mutation slot, with a hint when PIT w
   fs.writeFileSync(path.join(dir, 'pom.xml'), '<project/>');
   assert.ok(!('mutation' in (init(dir), read(dir)).slots), 'no PIT, no mutation slot');
 });
+
+test('init on npm with Stryker: an on-demand mutation slot reading jsonReporter.fileName, with a hint', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@stryker-mutator/core': '10.1.1' } }));
+  let r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /mutation\s+native\s+Stryker needs "json" in reporters/);
+  assert.match(read(dir).slots.mutation.command, /stryker-report\.js" reports\/mutation\/mutation\.json \.pleach\/reports\/mutation\.json$/);
+
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(path.join(dir, 'stryker.config.json'), JSON.stringify({ reporters: ['json'], jsonReporter: { fileName: 'out/m.json' }, thresholds: { break: 80 } }));
+  r = init(dir);
+  assert.doesNotMatch(r.stdout, /Stryker needs/);
+  const { mutation } = read(dir).slots;
+  assert.strictEqual(mutation.run, 'on-demand');
+  assert.match(mutation.command, /stryker-report\.js" out\/m\.json /);
+});

@@ -18,6 +18,14 @@ function slots(dir) {
       report: { format: 'junit-xml' },
     },
   });
+  // Stryker's JSON report location, from stryker.config.json when there is one (other config formats: the default).
+  let stryker = {};
+  try {
+    stryker = JSON.parse(fs.readFileSync(path.join(dir, 'stryker.config.json'), 'utf8'));
+  } catch {
+    // no stryker.config.json, or not JSON: use Stryker's defaults
+  }
+  const strykerJson = stryker.jsonReporter?.fileName ?? 'reports/mutation/mutation.json';
   return {
     format: has('prettier')
       ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/react/prettier-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
@@ -30,6 +38,22 @@ function slots(dir) {
         ? vitest('arch', 'architecture-rules')
         : { hint: 'add dependency-cruiser and vitest, and a dependency-cruiser test in arch/' },
     'unit-tests': has('vitest') && exists('src') ? vitest('src', 'unit-tests') : { hint: 'add vitest, with tests under src/' },
+    // Optional, slow: only with Stryker installed, and only when asked for (verify --slot mutation).
+    ...(has('@stryker-mutator/core') && {
+      mutation: {
+        slot: {
+          status: 'native',
+          required: true,
+          run: 'on-demand',
+          command: `node "$PLEACH_BINDINGS/react/stryker-report.js" ${strykerJson} .pleach/reports/mutation.json`,
+          report: { format: 'json' },
+        },
+        hint:
+          (stryker.reporters ?? []).includes('json') && stryker.thresholds?.break != null
+            ? undefined
+            : 'Stryker needs "json" in reporters and a thresholds.break in stryker.config.json',
+      },
+    }),
   };
 }
 

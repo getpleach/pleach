@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 'use strict';
-// mutation slot for Maven + PIT: runs mutationCoverage and writes the JSON report
-// {"score", "total", "byStatus", "alive": [{status, file, class, method, line, mutator, description}]}.
+// mutation slot for Maven + PIT: runs mutationCoverage and writes the slot's JSON report
+// (bindings/mutation-report.js), with class and method on each mutant.
 // Usage: node pit-report.js <reportPath>. PIT's mutationThreshold in the pom decides pass/fail.
 // Needs <outputFormats>XML</outputFormats> and <timestampedReports>false</timestampedReports>.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { summarize } = require('../mutation-report');
 
 const MUTATIONS = path.join('target', 'pit-reports', 'mutations.xml');
-// Mutants a test run noticed; SURVIVED and NO_COVERAGE are the ones no test catches.
-const DETECTED = ['KILLED', 'TIMED_OUT', 'MEMORY_ERROR', 'RUN_ERROR'];
 
 const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
@@ -31,17 +30,7 @@ function parse(xml) {
       description: field('description'),
     };
   });
-  // NON_VIABLE mutants never ran (they do not compile or load), so they count neither way.
-  const counted = mutants.filter((m) => m.status !== 'NON_VIABLE');
-  const detected = counted.filter((m) => DETECTED.includes(m.status)).length;
-  const byStatus = {};
-  for (const m of mutants) byStatus[m.status] = (byStatus[m.status] ?? 0) + 1;
-  return {
-    score: counted.length ? Math.round((100 * detected) / counted.length) : 100,
-    total: counted.length,
-    byStatus,
-    alive: mutants.filter((m) => m.status === 'SURVIVED' || m.status === 'NO_COVERAGE'),
-  };
+  return summarize(mutants);
 }
 
 function main() {
