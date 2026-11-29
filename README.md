@@ -23,6 +23,7 @@ Then, with the version `init` printed:
 ```sh
 npx @getpleach/cli@<version> verify          # exit 0 pass, 1 a check failed, 2 misconfigured
 npx @getpleach/cli@<version> install null    # run verify on every commit and push (once per clone)
+npx @getpleach/cli@<version> doctor          # what is set up, and what to fix before verify can pass
 ```
 
 Add `.pleach/` (reports and `run.json`) to `.gitignore`. Optional:

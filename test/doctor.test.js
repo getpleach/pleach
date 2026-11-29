@@ -1,0 +1,53 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { project } = require('./helpers');
+
+const ROOT = path.join(__dirname, '..');
+const doctor = (dir) => spawnSync('node', [path.join(ROOT, 'bin', 'pleach.js'), 'doctor', dir], { encoding: 'utf8' });
+const install = (dir) => spawnSync('node', [path.join(ROOT, 'adapters', 'install.js'), 'null', dir], { encoding: 'utf8' });
+const config = (dir, change) => {
+  const file = path.join(dir, 'pleach.json');
+  const c = JSON.parse(fs.readFileSync(file, 'utf8'));
+  change(c);
+  fs.writeFileSync(file, JSON.stringify(c));
+};
+
+test('doctor: a ready project has nothing to fix, and doctor runs no slot', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.strictEqual(install(dir).status, 0);
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /ok {2}format {14}native {4}node/);
+  assert.match(r.stdout, /ok {2}null {9}instructions, quality-gates/);
+  assert.match(r.stdout, /-- {2}claude-code {2}not installed: no agent-loop/);
+  assert.match(r.stdout, /nothing to fix \(exit 0\)/);
+  assert.ok(!fs.existsSync(path.join(dir, '.pleach')), 'doctor must not run slots or write reports');
+});
+
+test('doctor: lists what stops verify', () => {
+  const dir = project({ format: { status: 'empty' }, sast: { status: 'generic', command: 'no-such-tool-xyz scan', report: { format: 'sarif' } } });
+  fs.writeFileSync(path.join(dir, '.gitignore'), '');
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /!! {2}no AGENTS\.md/);
+  assert.match(r.stdout, /!! {2}format {14}empty {5}not filled: verify fails until it runs/);
+  assert.match(r.stdout, /!! {2}sast .*no-such-tool-xyz not found on PATH/);
+  assert.match(r.stdout, /!! {2}\.pleach\/reports\/ is not ignored by git/);
+  assert.match(r.stdout, /!! {2}null .*not installed/);
+  assert.match(r.stdout, /5 to fix \(exit 1\)/);
+});
+
+test('doctor: a pinned project points to its own version; no pleach.json points to init', () => {
+  const dir = project();
+  config(dir, (c) => (c.pleach = '0.0.1'));
+  assert.match(doctor(dir).stdout, /pins pleach 0\.0\.1, .*: run npx @getpleach\/cli@0\.0\.1 doctor/);
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /no pleach\.json: run pleach init/);
+});

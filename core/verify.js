@@ -172,10 +172,15 @@ function main() {
   return run.result.exitCode;
 }
 
-try {
-  process.exitCode = main();
-} catch (e) {
-  // Any crash is exit 2: exit 1 must only ever mean "a check found failures".
-  console.error(e instanceof ConfigError ? `verify: ${e.message}` : e);
-  process.exitCode = 2;
+// pleach doctor reuses the config and report-directory checks.
+module.exports = { CORE, ConfigError, loadConfig, checkReportDir, gitInfo };
+
+if (require.main === module) {
+  try {
+    process.exitCode = main();
+  } catch (e) {
+    // Any crash is exit 2: exit 1 must only ever mean "a check found failures".
+    console.error(e instanceof ConfigError ? `verify: ${e.message}` : e);
+    process.exitCode = 2;
+  }
 }
