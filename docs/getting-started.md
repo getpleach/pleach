@@ -58,11 +58,13 @@ From [`examples/java`](../examples/java):
 | Slot | Copy |
 |---|---|
 | `format` | `spotless-maven-plugin` with `<googleJavaFormat/>` (`pom.xml`) |
-| `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif` and `outputFile` `.pleach/reports/static-analysis.sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror` (`pom.xml`) |
+| `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror`; `maven-pmd-plugin` with `pmd.xml` (size and complexity limits). Checkstyle's `outputFile` and PMD's `targetDirectory` both in `.pleach/reports/static-analysis/` (`pom.xml`) |
 | `architecture-rules` | `archunit-junit5` (test scope) and a test class that imports `com.tngtech.archunit` |
 | `unit-tests` | any other `*Test.java` class (JUnit) |
 
 Error Prone also needs **`.mvn/jvm.config`** (the `--add-exports`/`--add-opens` lines in the sample). Without it the build fails with `An unknown compilation problem occurred`; `init` warns when it is missing.
+
+PMD has two traps, both flagged by `init` and `doctor`: override `pmd-core` together with `pmd-java` (same version), and write `<format>net.sourceforge.pmd.renderers.SarifRenderer</format>`, since plain `sarif` is not found. Its report is `pmd.sarif.json`, which `verify` counts as SARIF.
 
 `init` puts the ArchUnit classes it finds in the `architecture-rules` command by name; `unit-tests` runs every other class. If you add an ArchUnit class later, add it to both commands in `pleach.json`.
 
@@ -73,7 +75,7 @@ From [`examples/react`](../examples/react):
 | Slot | Copy |
 |---|---|
 | `format` | `prettier` (devDependency), `.prettierignore` |
-| `static-analysis` | `eslint`, `@eslint/js`, `typescript-eslint`, `typescript`; `eslint.config.js`, `tsconfig.json` |
+| `static-analysis` | `eslint`, `@eslint/js`, `typescript-eslint`, `typescript`; `eslint.config.js` (with the `complexity`, `max-depth` and `max-lines` rules), `tsconfig.json` |
 | `architecture-rules` | `dependency-cruiser` and a Vitest test in `arch/` (`arch/architecture.test.ts`) |
 | `unit-tests` | `vitest`, tests under `src/` |
 

@@ -71,7 +71,8 @@ for (const [name, slot] of Object.entries(slots)) {
 // verify needs .pleach/ and every report directory ignored by git (it empties them before each run).
 const outputs = ['.pleach/', ...new Set(Object.values(slots).map((s) => s.report?.path).filter((p) => p?.endsWith('/')))];
 const ignored = (p) => spawnSync('git', ['check-ignore', '-q', p], { cwd: project }).status === 0;
-const unignored = outputs.filter((p) => !ignored(p));
+// A path inside another one listed (e.g. .pleach/reports/static-analysis/ in .pleach/) needs no line of its own.
+const unignored = outputs.filter((p) => !ignored(p)).filter((p, _, all) => !all.some((q) => q !== p && p.startsWith(q)));
 const empty = Object.values(slots).some((s) => s.status === 'empty');
 console.log(`
 Next:${unignored.length ? `\n  add to .gitignore: ${unignored.join(' ')} (reports and build output; verify empties them)` : ''}${empty ? '\n  fill the empty slots: verify fails until every core slot runs (see examples/ in the Pleach repo)' : ''}

@@ -121,6 +121,18 @@ test('a report directory: emptied before the slot, needs at least one report', (
   assert.match(stderr, /wrote no report at out\/\*\.json/);
 });
 
+test('a SARIF report directory also counts *.sarif.json files (PMD)', () => {
+  const sarifSlot = (file) => ({ status: 'native', command: `mkdir -p out && node slot.js 0 out/${file}`, report: { format: 'sarif', path: 'out/' } });
+  const dir = project({ 'static-analysis': sarifSlot('pmd.sarif.json') });
+  fs.appendFileSync(path.join(dir, '.gitignore'), 'out/\n');
+  assert.strictEqual(verify(dir).code, 0);
+  const file = path.join(dir, 'pleach.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  config.slots['static-analysis'] = sarifSlot('pmd.json');
+  fs.writeFileSync(file, JSON.stringify(config));
+  assert.strictEqual(verify(dir).code, 2);
+});
+
 test('a report directory must be a build output: not the project, nothing tracked by git', () => {
   for (const p of ['./', '../', 'src/', 'local/', '.pleach/']) {
     const dir = project({ 'unit-tests': { status: 'native', command: 'node slot.js 0', report: { format: 'json', path: p } } });
