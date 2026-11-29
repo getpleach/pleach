@@ -47,7 +47,7 @@ test('init without a known project: language slots empty, with hints', () => {
   assert.deepStrictEqual(Object.keys(config.slots), CORE);
   assert.deepStrictEqual(config.bindings, []);
   for (const slot of ['format', 'static-analysis', 'architecture-rules', 'unit-tests']) assert.strictEqual(config.slots[slot].status, 'empty');
-  assert.match(r.stdout, /add \.pleach\/ to \.gitignore/);
+  assert.match(r.stdout, /add to \.gitignore: \.pleach\//);
   assert.match(r.stdout, /fill the empty slots/);
 });
 
@@ -90,4 +90,23 @@ test('init never overwrites pleach.json; asks to choose between two bindings', (
   const again = init(dir);
   assert.strictEqual(again.status, 1);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'), 'mine');
+});
+
+test('init lists outputs git must ignore, and flags Error Prone without .mvn/jvm.config', () => {
+  const dir = sample('java');
+  fs.rmSync(path.join(dir, '.mvn'), { recursive: true });
+  fs.rmSync(path.join(dir, '.gitignore'));
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  let r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /static-analysis\s+native\s+Error Prone needs \.mvn\/jvm\.config/);
+  assert.match(r.stdout, /add to \.gitignore: \.pleach\/ target\/surefire-reports\//);
+  assert.doesNotMatch(r.stdout, /fill the empty slots/);
+
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.cpSync(path.join(ROOT, 'examples', 'java', '.mvn'), path.join(dir, '.mvn'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.gitignore'), '/.pleach/\ntarget/\n');
+  r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /Error Prone|add to \.gitignore/);
 });

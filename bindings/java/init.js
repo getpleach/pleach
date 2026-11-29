@@ -34,14 +34,20 @@ function slots(dir) {
   const has = (id) => pom.includes(`<artifactId>${id}</artifactId>`);
   const classes = testClasses(dir);
   const arch = classes.filter((c) => c.text.includes('com.tngtech.archunit'));
+  // Error Prone reaches into javac internals: without these JVM flags Maven fails with "An unknown compilation problem occurred".
+  const jvmConfig = path.join(dir, '.mvn', 'jvm.config');
+  const errorProneHint =
+    pom.includes('error_prone_core') && !(fs.existsSync(jvmConfig) && fs.readFileSync(jvmConfig, 'utf8').includes('--add-exports'))
+      ? 'Error Prone needs .mvn/jvm.config with the --add-exports/--add-opens lines (copy it from examples/java)'
+      : undefined;
   return {
     format: has('spotless-maven-plugin')
       ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/java/spotless-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
       : { hint: 'add spotless-maven-plugin to pom.xml' },
     'static-analysis':
       has('maven-checkstyle-plugin') && /<outputFileFormat>\s*sarif\s*</.test(pom)
-        ? { slot: { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } } }
-        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror is recommended)' },
+        ? { slot: { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } }, hint: errorProneHint }
+        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror is recommended; it needs .mvn/jvm.config, see examples/java)' },
     // ArchUnit tests are found by import; init lists the ones it sees; add later ones to -Dtest by hand.
     'architecture-rules':
       has('archunit-junit5') && arch.length

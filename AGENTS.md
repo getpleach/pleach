@@ -22,6 +22,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach init`, `pl
 - `adapters/` — `null` (git hooks) and `claude-code` (Stop hook) adapters, installed with `pleach install` (see `adapters/README.md`).
 - `examples/java/`, `examples/react/` — tiny sample projects filling all core slots (see `examples/README.md`).
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` — for contributors; `CONTRIBUTING.md` points back here.
+- `docs/getting-started.md` — user guide: from an existing project to a green `verify`, hooks and CI.
 - `docs/design.md` — design notes. Items marked **(proposed)** are starting points, not decisions.
 - `package.json` — npm package `@getpleach/cli`.
 

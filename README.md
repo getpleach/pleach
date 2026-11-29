@@ -31,6 +31,8 @@ Add `.pleach/` (reports and `run.json`) to `.gitignore`. Optional:
 - Run the agent in the [devcontainer](devcontainer/README.md): outbound network allowlist, read-only protected paths.
 - Run `verify` in CI too.
 
+Step by step, with the extra files each binding needs and where to look when a slot fails: [Getting started](docs/getting-started.md).
+
 Found a bug or a confusing step? [Open an issue](https://github.com/getpleach/pleach/issues/new): that is the point of the beta.
 
 ## Principles
