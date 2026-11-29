@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/getpleach/pleach/core/schemas/run.schema.json",
+  "title": "Pleach run log (run.json)",
+  "description": "Machine-readable record of one verify run, shared by verify, the benchmark and the decision layer. See core/schemas.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "startedAt", "finishedAt", "tool", "git", "slots", "result"],
+  "properties": {
+    "version": {
+      "description": "run.json schema version.",
+      "const": 1
+    },
+    "id": {
+      "description": "Unique run id (e.g. a UUID).",
+      "type": "string",
+      "minLength": 1
+    },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": "string", "format": "date-time" },
+    "tool": {
+      "description": "What produced the run: the pleach CLI or a verify script with the same contract.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "dirty"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+        "branch": { "type": "string" },
+        "dirty": {
+          "description": "True if the working tree had uncommitted changes.",
+          "type": "boolean"
+        }
+      }
+    },
+    "options": {
+      "description": "verify options used for this run.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slots": {
+          "description": "Slots selected with --slot; absent means all.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "changedOnly": { "type": "boolean" }
+      }
+    },
+    "context": {
+      "description": "Who triggered the run. Optional: verify works without an agent.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trigger": { "enum": ["agent", "pre-commit", "pre-push", "ci", "manual", "benchmark"] },
+        "agent": { "type": "string" },
+        "adapter": { "type": "string" },
+        "tier": { "enum": ["T0", "T1", "T2"] },
+        "task": {
+          "description": "Task or benchmark case id.",
+          "type": "string"
+        }
+      }
+    },
+    "slots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slotResult" }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "exitCode"],
+      "properties": {
+        "outcome": { "enum": ["pass", "fail", "error"] },
+        "exitCode": { "enum": [0, 1, 2] }
+      }
+    }
+  },
+  "$defs": {
+    "slotResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "required", "outcome"],
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "enum": ["native", "generic", "prose-only", "empty"] },
+        "required": { "type": "boolean" },
+        "outcome": {
+          "description": "pass/fail/error from the exit code; not-run for prose-only/empty slots or slots skipped by --slot.",
+          "enum": ["pass", "fail", "error", "not-run"]
+        },
+        "exitCode": { "type": "integer" },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format", "path"],
+          "properties": {
+            "format": { "enum": ["junit-xml", "sarif", "json"] },
+            "path": { "type": "string" }
+          }
+        },
+        "summary": {
+          "description": "Counts extracted from the report, so readers need not parse it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "score": {
+              "description": "0..1, e.g. mutation score.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
