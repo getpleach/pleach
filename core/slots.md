@@ -1,0 +1,66 @@
+# Slots
+
+> Status: **draft**. Derived from [`docs/design.md`](../docs/design.md) §6. The open questions at the end are still undecided.
+
+A **slot** is a capability with a contract. Bindings fill slots; `verify` runs them. An unfilled slot is **visible**, never silent.
+
+## Contract
+
+Every slot, whatever fills it, exposes:
+
+| Part | Requirement |
+|---|---|
+| Command | a single command that runs the check non-interactively |
+| Exit code | `0` pass, `1` the check found failures, `2` misconfiguration (tool missing, bad config) (mirrors `verify`) |
+| Report | a machine-readable file in one of: JUnit XML, SARIF, JSON |
+
+The exit code decides pass/fail; the report explains it. A slot whose exit code and report disagree is a misconfiguration.
+
+## Status values
+
+Each slot in a project has exactly one status:
+
+| Status | Meaning |
+|---|---|
+| `native` | filled by the language binding (e.g. ArchUnit for Java) |
+| `generic` | filled by a language-agnostic tool (e.g. Semgrep) |
+| `prose-only` | covered only by instructions in `AGENTS.md`; nothing enforces it |
+| `empty` | not covered at all |
+
+`verify` and `pleach doctor` report the status of every slot, so `prose-only` and `empty` are always visible. A **core** slot that is `prose-only` or `empty` fails `verify`.
+
+## Slots
+
+| Slot | Core? | Report format | Java binding | React/TS binding | Generic fallback |
+|---|---|---|---|---|---|
+| `format` | yes | JSON (list of unformatted files) | Spotless | Prettier | — |
+| `static-analysis` | yes | SARIF | Error Prone, Checkstyle | ESLint, `tsc --strict` | Semgrep |
+| `architecture-rules` | yes | SARIF or JUnit XML | ArchUnit | dependency-cruiser, eslint-plugin-boundaries | ast-grep |
+| `unit-tests` | yes | JUnit XML | JUnit | Vitest + Testing Library | — |
+| `secrets` | yes | SARIF | gitleaks | gitleaks | gitleaks |
+| `sast` | yes | SARIF | Semgrep | Semgrep | Semgrep |
+| `executable-spec` | optional | JUnit XML | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
+| `mutation` | optional | JSON (score, survived mutants) | PIT | Stryker | — |
+| `property-tests` | optional | JUnit XML | jqwik | fast-check | — |
+| `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
+| `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
+
+### Binding-specific slots
+
+Some slots exist only in some bindings (e.g. `visual`). A binding may declare extra slots; other bindings do not have to list them as `empty`. Only core slots are required everywhere.
+
+## Relation to `verify`
+
+`pleach verify [--slot <name>] [--changed-only] [--format text|json]` runs the slots and aggregates their results:
+
+- exit `0`: all required slots pass; `1`: at least one failure; `2`: misconfiguration;
+- one report per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).
+
+Until the CLI exists, `verify` can be a script with the same contract.
+
+## Open questions
+
+- Where reports are written (e.g. `.pleach/reports/<slot>.<ext>`) and how `run.json` references them.
+- How a project declares which optional slots it requires (config file, see `docs/design.md` §15).
+- Whether `--changed-only` is part of every slot's contract or only of `verify`.
+- Whether `format` should report or fix (agents benefit from auto-fix; CI must only check).
