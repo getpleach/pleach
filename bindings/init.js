@@ -55,7 +55,12 @@ slots.sast = {
 };
 
 const config = { version: 1, pleach: version, bindings: binding ? [binding] : [], slots };
-fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
+// Same layout as the samples (bindings and report objects on one line), which Prettier keeps,
+// so a fresh pleach.json passes a Prettier format slot.
+const json = JSON.stringify(config, null, 2)
+  .replace(/"bindings": \[\s+([^\]]*?)\s+\]/, (_, items) => `"bindings": [${items.replace(/,\s+/g, ', ')}]`)
+  .replace(/"report": \{\s+([^}]*?)\s+\}/g, (_, fields) => `"report": { ${fields.replace(/,\s+/g, ', ')} }`);
+fs.writeFileSync(file, json + '\n');
 
 console.log(`wrote ${file} (pleach ${version}${binding ? `, binding ${binding}` : ''})`);
 for (const [name, slot] of Object.entries(slots)) {
