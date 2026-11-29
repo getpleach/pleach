@@ -1,0 +1,35 @@
+# AGENTS.md
+
+Instructions for coding agents working on this repository. This file is the source of truth: agent-specific files (`CLAUDE.md`, ...) import it and add nothing that matters only to one agent.
+
+## What this is
+
+Pleach is a framework for running coding agents in a trusted way: trust comes from output that is cheap to verify, not from the model. The project is in the design phase. Read [`docs/design.md`](docs/design.md) before any non-trivial change; it holds the principles, the proposed architecture and the next steps.
+
+Current state: `@getpleach/cli@0.0.1` is a placeholder (`bin/pleach.js` prints help and version only). No `verify` exists yet.
+
+## Layout
+
+- `bin/pleach.js` — placeholder CLI (Node >= 18, CommonJS, no dependencies).
+- `docs/design.md` — design notes. Items marked **(proposed)** are starting points, not decisions.
+- `package.json` — npm package `@getpleach/cli`.
+
+## Commands
+
+- `node bin/pleach.js --help` — smoke test of the CLI.
+
+There are no tests, lint or `verify` yet. When they are added, list them here and run them before every commit.
+
+## Rules
+
+- **Do not turn proposals into decisions.** If a change settles something marked **(proposed)** or listed in "Open questions" in `docs/design.md`, say so and ask first.
+- **No new dependencies** without asking: a new dependency is a T2 change (see `docs/design.md` §5).
+- **Agent-agnostic.** Anything that matters lives in the repo (this file, scripts, CI), never only in one agent's config.
+- **Constraints over prose.** When a correction repeats, propose a check (script, hook, CI step) instead of adding a rule here.
+- Keep `bin/pleach.js` executable (`chmod +x`).
+- Write code, docs and commit messages in English.
+
+## Git
+
+- Work on a branch off `main`; never commit directly to `main`.
+- Commit only when asked. Do not push unless asked.
