@@ -43,7 +43,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach verify` an
 ## Releases
 
 - Releasing is a human decision (T2). Agents prepare the release PR (version in `package.json`, `CHANGELOG.md`) but never create version tags or publish.
-- After the PR is merged, a maintainer tags the merge commit on `main` (`git tag v<version>`, pushed), then approves the `release` job.
+- After the PR is merged, a maintainer tags the merge commit on `main` (`git tag v<version>`, pushed), then approves the `release` job. The job only stages the version (`npm stage publish`); it goes live when a maintainer approves it on npmjs.com with 2FA.
 
 ## Git
 
