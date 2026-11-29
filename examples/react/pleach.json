@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "bindings": ["react"],
+  "slots": {
+    "format": {
+      "status": "native",
+      "command": "node ../../bindings/react/prettier-check.js .pleach/reports/format.json",
+      "report": { "format": "json" }
+    },
+    "static-analysis": {
+      "status": "native",
+      "command": "node ../../bindings/react/eslint-sarif.js .pleach/reports/static-analysis.sarif && (node_modules/.bin/tsc || exit 1)",
+      "report": { "format": "sarif" }
+    },
+    "architecture-rules": {
+      "status": "native",
+      "command": "node_modules/.bin/vitest run arch --reporter=default --reporter=junit --outputFile.junit=.pleach/reports/architecture-rules.xml",
+      "report": { "format": "junit-xml" }
+    },
+    "unit-tests": {
+      "status": "native",
+      "command": "node_modules/.bin/vitest run src --reporter=default --reporter=junit --outputFile.junit=.pleach/reports/unit-tests.xml",
+      "report": { "format": "junit-xml" }
+    },
+    "secrets": {
+      "status": "generic",
+      "command": "docker run --rm -v \"$(pwd):/repo\" zricethezav/gitleaks:v8.30.1 dir /repo/src --no-banner --exit-code 1 --report-format sarif --report-path /repo/.pleach/reports/secrets.sarif",
+      "report": { "format": "sarif" }
+    },
+    "sast": {
+      "status": "generic",
+      "command": "docker run --rm -v \"$(pwd):/src\" -w /src semgrep/semgrep:1.187.0 semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
+      "report": { "format": "sarif" }
+    }
+  }
+}

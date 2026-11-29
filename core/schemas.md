@@ -13,20 +13,23 @@ Both carry `"version": 1`. A breaking change bumps it.
 
 ## Config
 
-File: `pleach.yaml` at the project root **(proposed; name and format are an open question in `docs/design.md` §15)**. The schema validates the parsed content, so it works for YAML or JSON alike.
+File: `pleach.json` at the project root. JSON, so `verify` reads it with no parser dependency. Full examples: [`examples/java/pleach.json`](../examples/java/pleach.json), [`examples/react/pleach.json`](../examples/react/pleach.json).
 
-```yaml
-version: 1
-bindings: [java]
-reportsDir: .pleach/reports        # default
-slots:
-  format:             { status: native, command: ./gradlew spotlessCheck, report: { format: json } }
-  static-analysis:    { status: native, command: ./gradlew check -x test, report: { format: sarif } }
-  architecture-rules: { status: native, command: ./gradlew archTest, report: { format: junit-xml } }
-  unit-tests:         { status: native, command: ./gradlew test, report: { format: junit-xml } }
-  secrets:            { status: generic, command: gitleaks detect --report-format sarif --report-path .pleach/reports/secrets.sarif, report: { format: sarif } }
-  sast:               { status: empty }
-  mutation:           { status: native, required: true, command: ./gradlew pitest, report: { format: json } }
+```json
+{
+  "version": 1,
+  "bindings": ["java"],
+  "reportsDir": ".pleach/reports",
+  "slots": {
+    "format": { "status": "native", "command": "node ../../bindings/java/spotless-check.js .pleach/reports/format.json", "report": { "format": "json" } },
+    "static-analysis": { "status": "native", "command": "mvn -q -B checkstyle:check compile", "report": { "format": "sarif" } },
+    "architecture-rules": { "status": "native", "command": "mvn -q -B test -Dtest=ArchitectureTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.ArchitectureTest.xml" } },
+    "unit-tests": { "status": "native", "command": "mvn -q -B test -Dtest=GreeterTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/TEST-dev.pleach.sample.GreeterTest.xml" } },
+    "secrets": { "status": "generic", "command": "docker run --rm -v \"$(pwd):/repo\" zricethezav/gitleaks:v8.30.1 dir /repo/src --exit-code 1 --report-format sarif --report-path /repo/.pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
+    "sast": { "status": "empty" },
+    "mutation": { "status": "native", "required": true, "command": "mvn -q -B pitest:mutationCoverage", "report": { "format": "json" } }
+  }
+}
 ```
 
 Rules the schema enforces:
@@ -74,7 +77,6 @@ Rules `verify` guarantees (not expressible in the schema):
 
 ## Open questions
 
-- Config file name and format (`pleach.yaml` vs `pleach.json`). YAML is friendlier to write but needs a parser: a dependency for a Node CLI, which is a T2 decision.
 - Benchmark metrics from `docs/design.md` §12 (iterations, tokens, human interventions, later reverts) describe an agent *task*, not a `verify` run. Proposal: a separate benchmark record that references one or more `run.json` by `id`, rather than growing this schema.
 - Where the decision layer records its proposal and the human decision (shadow mode).
 - Whether `run.json` history is kept (e.g. `.pleach/runs/<id>.json`) or only the latest.
