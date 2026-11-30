@@ -14,13 +14,13 @@
     },
     "architecture-rules": {
       "status": "native",
-      "command": "mvn -q -B test -Dtest=ArchitectureTest",
-      "report": { "format": "junit-xml", "path": "target/surefire-reports/" }
+      "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/architecture-rules/ ArchitectureTest",
+      "report": { "format": "junit-xml", "path": ".pleach/reports/architecture-rules/" }
     },
     "unit-tests": {
       "status": "native",
-      "command": "mvn -q -B test -Dtest='!ArchitectureTest'",
-      "report": { "format": "junit-xml", "path": "target/surefire-reports/" }
+      "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/unit-tests/ '!ArchitectureTest'",
+      "report": { "format": "junit-xml", "path": ".pleach/reports/unit-tests/" }
     },
     "secrets": {
       "status": "generic",

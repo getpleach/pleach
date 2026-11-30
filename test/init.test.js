@@ -64,7 +64,7 @@ test('init on Maven: hints for missing tools, every test class covered', () => {
   assert.strictEqual(slots.format.status, 'empty');
   assert.match(r.stdout, /spotless-maven-plugin/);
   assert.match(r.stdout, /archunit-junit5/);
-  assert.strictEqual(slots['unit-tests'].command, 'mvn -q -B test');
+  assert.strictEqual(slots['unit-tests'].command, 'node "$PLEACH_BINDINGS/java/surefire-report.js" .pleach/reports/unit-tests/');
 
   fs.rmSync(path.join(dir, 'pleach.json'));
   fs.writeFileSync(pom, '<project><artifactId>archunit-junit5</artifactId></project>');
@@ -72,9 +72,10 @@ test('init on Maven: hints for missing tools, every test class covered', () => {
   r = init(dir);
   assert.strictEqual(r.status, 0, r.stderr);
   ({ slots } = read(dir));
-  assert.strictEqual(slots['architecture-rules'].command, 'mvn -q -B test -Dtest=LayersTest,NamingTest');
-  assert.strictEqual(slots['unit-tests'].command, "mvn -q -B test -Dtest='!LayersTest,!NamingTest'");
-  assert.strictEqual(slots['unit-tests'].report.path, 'target/surefire-reports/');
+  assert.strictEqual(slots['architecture-rules'].command, 'node "$PLEACH_BINDINGS/java/surefire-report.js" .pleach/reports/architecture-rules/ LayersTest,NamingTest');
+  assert.strictEqual(slots['unit-tests'].command, `node "$PLEACH_BINDINGS/java/surefire-report.js" .pleach/reports/unit-tests/ '!LayersTest,!NamingTest'`);
+  assert.strictEqual(slots['unit-tests'].report.path, '.pleach/reports/unit-tests/');
+  assert.strictEqual(slots['architecture-rules'].report.path, '.pleach/reports/architecture-rules/');
 });
 
 test('init never overwrites pleach.json; asks to choose between two bindings', () => {
@@ -100,7 +101,7 @@ test('init lists outputs git must ignore, and flags Error Prone without .mvn/jvm
   let r = init(dir);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /static-analysis\s+native\s+Error Prone needs \.mvn\/jvm\.config/);
-  assert.match(r.stdout, /add to \.gitignore: \.pleach\/ target\/surefire-reports\//);
+  assert.match(r.stdout, /add to \.gitignore: \.pleach\/ \(/);
   assert.doesNotMatch(r.stdout, /fill the empty slots/);
 
   fs.rmSync(path.join(dir, 'pleach.json'));

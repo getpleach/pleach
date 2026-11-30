@@ -23,8 +23,8 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
   "slots": {
     "format": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/spotless-check.js\" .pleach/reports/format.json", "report": { "format": "json" } },
     "static-analysis": { "status": "native", "command": "mvn -q -B checkstyle:check compile", "report": { "format": "sarif" } },
-    "architecture-rules": { "status": "native", "command": "mvn -q -B test -Dtest=ArchitectureTest", "report": { "format": "junit-xml", "path": "target/surefire-reports/" } },
-    "unit-tests": { "status": "native", "command": "mvn -q -B test -Dtest='!ArchitectureTest'", "report": { "format": "junit-xml", "path": "target/surefire-reports/" } },
+    "architecture-rules": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/architecture-rules/ ArchitectureTest", "report": { "format": "junit-xml", "path": ".pleach/reports/architecture-rules/" } },
+    "unit-tests": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/unit-tests/ '!ArchitectureTest'", "report": { "format": "junit-xml", "path": ".pleach/reports/unit-tests/" } },
     "secrets": { "status": "generic", "command": "gitleaks dir src --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
     "sast": { "status": "empty" },
     "mutation": { "status": "native", "required": true, "run": "on-demand", "command": "node \"$PLEACH_BINDINGS/java/pit-report.js\" .pleach/reports/mutation.json", "report": { "format": "json" } }
@@ -47,6 +47,7 @@ Rules `verify` enforces (not expressible in the schema):
 - `changedOnly` (on a `native` or `generic` slot) is the command `verify --changed-only` runs instead of `command` when some changed file still exists; it checks only the files listed in `$PLEACH_CHANGED_FILES` and writes the same report. In `run.json` such a slot has `changedOnly: files`; when nothing changed, every slot has `outcome: not-run` and `changedOnly: unchanged`, and does not decide the result.
 - A core slot that is `prose-only` or `empty` fails `verify` (see `slots.md`). In the example above `sast: empty` makes `verify` fail until it is filled.
 - Default report path is `<reportsDir>/<slot>.<ext>` (`.xml`, `.sarif`, `.json`) **(proposed)**.
+- Two slots cannot share a report path (exit `2`): `verify` empties a slot's report before it runs, so the second slot would delete the first one's.
 - A report path ending in `/` is a directory of reports, e.g. one JUnit file per test class. `verify` empties it before the slot runs and needs at least one `*.<ext>` file in it afterwards (for SARIF also `*.sarif.json`). It must be a build output: inside the project, ignored by git, with no tracked file, and not holding `reportsDir` (otherwise exit `2`, before any slot runs).
 
 ## `run.json`

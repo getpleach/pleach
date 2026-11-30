@@ -200,3 +200,10 @@ test('changedOnly must be a command on a runnable slot', () => {
   assert.strictEqual(r.code, 2);
   assert.match(r.stderr, /changedOnly must be a command/);
 });
+
+test('two slots cannot share a report: verify empties it before each slot', () => {
+  const shared = { status: 'native', command: 'node slot.js 0 .pleach/reports/x.json', report: { format: 'json', path: '.pleach/reports/x.json' } };
+  const r = verify(project({ 'unit-tests': shared, 'architecture-rules': shared }));
+  assert.strictEqual(r.code, 2);
+  assert.match(r.stderr, /slots 'architecture-rules' and 'unit-tests' share the report \.pleach\/reports\/x\.json/);
+});
