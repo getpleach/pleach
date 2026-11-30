@@ -18,5 +18,6 @@ class ArchitectureTest {
           .resideInAPackage("..domain..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("..app..");
+          // The full package: "..app.." would also match a base package with an "app" segment.
+          .resideInAPackage("dev.pleach.sample.app..");
 }

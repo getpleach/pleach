@@ -19,13 +19,13 @@ function testClasses(dir) {
     });
 }
 
-// Each slot reads the whole surefire report directory: verify empties it before the slot runs,
-// so it holds only the reports of the classes that slot ran.
-const testSlot = (test) => ({
+// Each test slot gets its own report directory: verify empties it before the slot runs, so a
+// shared one (target/surefire-reports/) would lose the first slot's reports to the second (#50).
+const testSlot = (slot, test) => ({
   slot: {
     status: 'native',
-    command: `mvn -q -B test${test ? ` -Dtest=${test}` : ''}`,
-    report: { format: 'junit-xml', path: 'target/surefire-reports/' },
+    command: `node "$PLEACH_BINDINGS/java/surefire-report.js" .pleach/reports/${slot}/${test ? ` ${test}` : ''}`,
+    report: { format: 'junit-xml', path: `.pleach/reports/${slot}/` },
   },
 });
 
@@ -64,12 +64,12 @@ function slots(dir) {
     // ArchUnit tests are found by import; init lists the ones it sees; add later ones to -Dtest by hand.
     'architecture-rules':
       has('archunit-junit5') && arch.length
-        ? testSlot(arch.map((c) => c.name).join(','))
+        ? testSlot('architecture-rules', arch.map((c) => c.name).join(','))
         : { hint: 'add archunit-junit5 and an ArchUnit test' },
     // Everything that is not an architecture test, including test classes added later.
     'unit-tests':
       classes.length > arch.length
-        ? testSlot(arch.length ? `'${arch.map((c) => `!${c.name}`).join(',')}'` : '')
+        ? testSlot('unit-tests', arch.length ? `'${arch.map((c) => `!${c.name}`).join(',')}'` : '')
         : { hint: 'add a unit test class (src/test/java/**/*Test.java)' },
     // Optional, slow: only with PIT in the pom, and only when asked for (verify --slot mutation).
     ...(has('pitest-maven') && {

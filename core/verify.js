@@ -175,9 +175,14 @@ function main() {
 
   // An on-demand slot (e.g. slow mutation testing) runs only when named with --slot.
   const names = opts.slots.length ? opts.slots : Object.keys(config.slots).filter((name) => config.slots[name].run !== 'on-demand');
+  const owners = new Map(); // report path -> slot: verify empties a slot's report first, so one slot would wipe another's
   for (const name of names) {
     const p = config.slots[name].report?.path;
-    if (config.slots[name].command && p?.endsWith('/')) checkReportDir(name, path.resolve(root, p), root, reportsDir);
+    if (!config.slots[name].command || !p) continue;
+    const resolved = path.resolve(root, p);
+    if (owners.has(resolved)) throw new ConfigError(`slots '${owners.get(resolved)}' and '${name}' share the report ${p}; give each its own`);
+    owners.set(resolved, name);
+    if (p.endsWith('/')) checkReportDir(name, resolved, root, reportsDir);
   }
   // Without --slot, skipped on-demand slots are still listed in run.json, as not-run.
   const slots = (opts.slots.length ? names : Object.keys(config.slots)).map((name) =>

@@ -102,7 +102,7 @@ One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misco
 |---|---|
 | `format` | `.pleach/reports/format.json` lists the unformatted files; fix with `mvn spotless:apply` or `prettier --write .` |
 | `static-analysis`, `secrets`, `sast` | the slot's `.sarif` file in `.pleach/reports/`, and the tool output |
-| Java tests | `target/surefire-reports/`; a compile error shows up as `error` on both test slots |
+| Java tests | `.pleach/reports/architecture-rules/` and `.pleach/reports/unit-tests/` (Surefire's XML, copied from `target/surefire-reports/`); a compile error shows up as `error` on both test slots |
 | npm tests | `.pleach/reports/<slot>.xml` |
 
 ### Checking only what changed

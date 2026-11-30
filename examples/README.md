@@ -28,6 +28,6 @@ Reports and `run.json` are written to `.pleach/reports/` (git-ignored).
 
 ## Known limits
 
-- Java tests: both test slots read `target/surefire-reports/`. `architecture-rules` runs the ArchUnit classes by name, `unit-tests` every other class (`-Dtest='!ArchitectureTest'`), so new unit tests are picked up and new ArchUnit classes must be added by name.
+- Java tests: `bindings/java/surefire-report.js` runs `mvn test` and copies Surefire's reports into each slot's own directory (`.pleach/reports/<slot>/`), so one test slot never deletes the other's. `architecture-rules` runs the ArchUnit classes by name, `unit-tests` every other class (`-Dtest='!ArchitectureTest'`), so new unit tests are picked up and new ArchUnit classes must be added by name.
 - Semgrep `p/default` rules come from the Semgrep registry at run time, so they are not pinned; the image is.
 - gitleaks and Semgrep scan `src/` only.

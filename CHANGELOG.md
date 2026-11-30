@@ -2,6 +2,12 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- Java binding: each test slot has its own report directory. `bindings/java/surefire-report.js` runs `mvn test` and copies Surefire's XML into `.pleach/reports/architecture-rules/` or `.pleach/reports/unit-tests/`; before, both slots read `target/surefire-reports/`, and `unit-tests` deleted the report of a failing `architecture-rules`. Regenerate `pleach.json` with `pleach init`, or change the two test slots by hand as in `examples/java` (#50).
+- `verify` refuses two slots that share a report path (exit `2`) (#50).
+- `examples/java`: the ArchUnit rule names the full `app` package; `..app..` also matches a base package with an `app` segment (#50).
+
 ## 0.1.0-beta.5
 
 Upgrading: after moving the pin to this version, run `pleach install` again (the hooks have the version written in, and now `pre-commit` and the Stop hook use `--changed-only`); `pleach doctor` flags hooks that are still on the old version.
