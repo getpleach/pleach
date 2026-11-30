@@ -42,6 +42,8 @@ Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude
 ## Known limits
 
 - A pinned version must be published on npm for the hooks to run.
+- Hooks have the pinned version written in: after changing the pin, run `install` again (`pleach doctor` flags stale hooks).
+- `verify` needs a commit, so hooks installed in a repository with none block its first commit (`install` warns).
 - Git hooks check the working tree, not only the staged changes.
 - One project (`pleach.json`) per git repository.
 - `verify` runs every slot except the `on-demand` ones on every commit, push and Stop: there is no `--changed-only` yet.

@@ -97,4 +97,10 @@ try {
 }
 if (!pin) console.warn(`install: ${config} pins no Pleach version; hooks use absolute paths to this checkout (${path.dirname(BIN)})`);
 install(name, { project, config, pin });
+// verify needs a commit, so the pre-commit hook would block the first one (#38).
+try {
+  execFileSync('git', ['rev-parse', '--verify', '-q', 'HEAD'], { cwd: project, stdio: 'ignore' });
+} catch {
+  console.warn('install: warning: this repository has no commit yet, and verify needs one: the pre-commit hook will block the first commit. Make it with git commit --no-verify, then run verify.');
+}
 if (!fs.existsSync(path.join(project, 'AGENTS.md'))) console.warn(`install: warning: ${project} has no AGENTS.md; agent instructions are part of the core`);

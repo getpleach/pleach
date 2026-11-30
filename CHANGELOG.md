@@ -2,6 +2,13 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- `pleach install` warns when the repository has no commit yet: `verify` needs one, so the `pre-commit` hook would block the first commit (#38).
+- `pleach doctor` marks hooks installed for another version than the one `pleach.json` pins, and names the `install` command that updates them (#38).
+- `verify`'s pin-mismatch error says that installed hooks run the version they were installed with, and how to reinstall them (#38).
+- Getting-started guide: install the hooks after the first commit, and reinstall them after changing the pin.
+
 ## 0.1.0-beta.4
 
 - Slots can be `"run": "on-demand"`: `verify` runs them only when named with `--slot`, so git hooks and the agent loop skip them; `run.json` lists a skipped one as `not-run` with `run: on-demand`, and it does not decide the result. Core slots always run (#40).

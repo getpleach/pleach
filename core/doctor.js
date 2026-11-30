@@ -65,7 +65,7 @@ function slots() {
   } catch (e) {
     if (!(e instanceof ConfigError)) throw e;
     const pin = /pins pleach (\S+),/.exec(e.message)?.[1];
-    return bad(pin ? `${e.message}: run npx @getpleach/cli@${pin} doctor` : e.message);
+    return bad(pin ? `pleach.json pins pleach ${pin}, but this is pleach ${version}: run npx @getpleach/cli@${pin} doctor` : e.message);
   }
   // Hints from the bindings, as pleach init gives them (e.g. a tool that is missing a config file).
   const hints = {};
@@ -107,18 +107,33 @@ function slots() {
   if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);
 }
 
+// The Pleach version an installed hook runs: the npx pin written in it, or undefined (a checkout's path).
+const hookPin = (text) => /@getpleach\/cli@(\S+)/.exec(text)?.[1];
+
 function adapters() {
   console.log('\nAdapters');
   const hooksDir = git('rev-parse', '--path-format=absolute', '--git-path', 'hooks');
-  const managed = (file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('pleach-managed');
-  const settings = ['settings.json', 'settings.local.json'].map((f) => path.join(project, '.claude', f));
+  const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+  const hooks = hooksDir === undefined ? [] : ['pre-commit', 'pre-push'].map((h) => read(path.join(hooksDir, h)));
+  const settings = ['settings.json', 'settings.local.json'].map((f) => read(path.join(project, '.claude', f))).find((t) => t.includes('claude-stop-hook'));
   const installed = {
-    null: hooksDir !== undefined && ['pre-commit', 'pre-push'].every((h) => managed(path.join(hooksDir, h))),
-    'claude-code': settings.some((f) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes('claude-stop-hook')),
+    null: hooks.length > 0 && hooks.every((t) => t.includes('pleach-managed')) ? hooks : undefined,
+    'claude-code': settings && [settings],
   };
+  let pin;
+  try {
+    pin = JSON.parse(fs.readFileSync(path.join(project, 'pleach.json'), 'utf8')).pleach;
+  } catch {
+    // slots() already reports a missing or unreadable pleach.json.
+  }
   const caps = (name) => Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'adapters', name, 'adapter.json'), 'utf8')).capabilities);
   for (const name of ADAPTERS) {
-    if (installed[name]) ok(`${name.padEnd(12)} ${caps(name).join(', ')}`);
+    const runs = installed[name]?.map(hookPin) ?? [];
+    const stale = runs.findIndex((v) => v !== pin);
+    if (stale >= 0) {
+      // Hooks have the version written in, so a pin change needs a reinstall (verify then refuses to run).
+      bad(`${name.padEnd(12)} installed for pleach ${runs[stale] ?? 'from a checkout'}, but pleach.json pins ${pin ?? 'no version'}: run pleach install ${name}`);
+    } else if (installed[name]) ok(`${name.padEnd(12)} ${caps(name).join(', ')}`);
     // null holds the guarantees that work with any agent; the others only add a faster loop.
     else if (name === 'null') bad(`${name.padEnd(12)} not installed: nothing runs verify on commit or push (pleach install null)`);
     else info(`${name.padEnd(12)} not installed: no ${caps(name).filter((c) => !caps('null').includes(c)).join(', ')} (pleach install ${name})`);

@@ -94,7 +94,7 @@ test('a pinned version must match the running Pleach', () => {
   fs.writeFileSync(file, JSON.stringify({ ...config, pleach: '9.9.9' }));
   const { code, stderr } = verify(dir);
   assert.strictEqual(code, 2);
-  assert.match(stderr, /pins pleach 9\.9\.9/);
+  assert.match(stderr, /pins pleach 9\.9\.9, .*reinstall them with npx @getpleach\/cli@9\.9\.9 install <adapter>/);
 });
 
 test('slot commands get PLEACH_BINDINGS pointing at the binding helpers', () => {

@@ -51,3 +51,17 @@ test('doctor: a pinned project points to its own version; no pleach.json points 
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /no pleach\.json: run pleach init/);
 });
+
+test('doctor: hooks installed for another version than the pin need a reinstall', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  const { version } = require('../package.json');
+  config(dir, (c) => (c.pleach = '0.0.1'));
+  assert.strictEqual(install(dir).status, 0);
+  config(dir, (c) => (c.pleach = version));
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, new RegExp(`!! {2}null {9}installed for pleach 0\\.0\\.1, but pleach\\.json pins ${version.replace(/\./g, '\\.')}: run pleach install null`));
+  assert.strictEqual(install(dir).status, 0);
+  assert.strictEqual(doctor(dir).status, 0);
+});
