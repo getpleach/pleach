@@ -97,6 +97,10 @@
           "enum": ["pass", "fail", "error", "not-run"]
         },
         "run": { "description": "Set on an on-demand slot that was skipped (outcome not-run); it does not decide the result.", "const": "on-demand" },
+        "changedOnly": {
+          "description": "Under --changed-only: files when the slot ran its changedOnly command on the changed files; unchanged when no file changed, so the slot did not run (outcome not-run) and does not decide the result.",
+          "enum": ["files", "unchanged"]
+        },
         "exitCode": { "type": "integer" },
         "durationMs": { "type": "integer", "minimum": 0 },
         "report": {

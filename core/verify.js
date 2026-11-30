@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // verify: runs a project's slots and writes run.json. Contract: core/slots.md, core/schemas.md.
-// Usage: pleach verify (or node core/verify.js) [--config pleach.json] [--slot <name>]... [--format text|json]
+// Usage: pleach verify (or node core/verify.js) [--config pleach.json] [--slot <name>]... [--changed-only] [--format text|json]
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,7 +22,7 @@ const BINDINGS = path.join(__dirname, '..', 'bindings');
 class ConfigError extends Error {}
 
 function parseArgs(argv) {
-  const opts = { config: 'pleach.json', slots: [], format: 'text' };
+  const opts = { config: 'pleach.json', slots: [], format: 'text', changedOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -32,7 +32,7 @@ function parseArgs(argv) {
     if (arg === '--config') opts.config = value();
     else if (arg === '--slot') opts.slots.push(value());
     else if (arg === '--format') opts.format = value();
-    else if (arg === '--changed-only') throw new ConfigError('--changed-only is not implemented yet');
+    else if (arg === '--changed-only') opts.changedOnly = true;
     else throw new ConfigError(`unknown option '${arg}'`);
   }
   if (!['text', 'json'].includes(opts.format)) throw new ConfigError(`--format must be text or json`);
@@ -70,6 +70,9 @@ function loadConfig(file) {
     if (slot.status === 'empty' && slot.prose) throw new ConfigError(`${where}: an empty slot has no prose`);
     if (slot.run !== undefined && !RUNS.includes(slot.run)) throw new ConfigError(`${where}: run must be one of ${RUNS.join(', ')}`);
     if (CORE.includes(name) && slot.run === 'on-demand') throw new ConfigError(`${where}: core slots always run`);
+    if (slot.changedOnly !== undefined && (!runnable || typeof slot.changedOnly !== 'string' || !slot.changedOnly)) {
+      throw new ConfigError(`${where}: changedOnly must be a command, on a native or generic slot`);
+    }
   }
   return config;
 }
@@ -100,10 +103,21 @@ function checkReportDir(name, dir, root, reportsDir) {
   if (git('ls-files', '--', rel).stdout.trim()) throw new ConfigError(`${where} ${rel}/ holds files tracked by git; verify empties it before each run`);
 }
 
+// What --changed-only compares: the working tree (tracked changes and untracked files) against HEAD,
+// within the project. `files` lists the changed files that still exist, relative to the project.
+function changedFiles(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const untracked = git('ls-files', '--others', '--exclude-standard');
+  const deleted = git('diff', '--name-only', '--relative', '--diff-filter=D', 'HEAD');
+  const files = [...git('diff', '--name-only', '--relative', '--diff-filter=d', 'HEAD'), ...untracked];
+  return { any: files.length + deleted.length > 0, files };
+}
+
 const isRequired = (name, slot) => CORE.includes(name) || slot.required === true;
 
-function runSlot(name, slot, root, reportsDir) {
+function runSlot(name, slot, root, reportsDir, changed) {
   const result = { name, status: slot.status, required: isRequired(name, slot) };
+  if (changed && !changed.any) return { ...result, outcome: 'not-run', changedOnly: 'unchanged' };
   if (!slot.command) return { ...result, outcome: 'not-run' };
 
   const format = slot.report.format;
@@ -115,7 +129,11 @@ function runSlot(name, slot, root, reportsDir) {
 
   const started = Date.now();
   // Slot output goes to stderr so that --format json keeps stdout clean.
-  const run = spawnSync(slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2], env: { ...process.env, PLEACH_BINDINGS: BINDINGS } });
+  // With --changed-only, a slot's changedOnly command checks only the changed files; with none left
+  // (only deletions), or without one, the slot runs whole.
+  const onChanged = Boolean(changed && slot.changedOnly && changed.files.length);
+  const env = { ...process.env, PLEACH_BINDINGS: BINDINGS, ...(changed && { PLEACH_CHANGED_FILES: changed.list, PLEACH_BASE: changed.base }) };
+  const run = spawnSync(onChanged ? slot.changedOnly : slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2], env });
   const exitCode = run.status ?? -1; // null when killed by a signal
   let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
   const wrote = isDir
@@ -125,12 +143,12 @@ function runSlot(name, slot, root, reportsDir) {
     console.error(`verify: slot '${name}' wrote no report at ${report.path}${isDir ? `*.${EXT[format]}` : ''}`);
     outcome = 'error';
   }
-  return { ...result, outcome, exitCode, durationMs: Date.now() - started, report };
+  return { ...result, outcome, exitCode, durationMs: Date.now() - started, report, ...(onChanged && { changedOnly: 'files' }) };
 }
 
 function printText(run) {
   for (const s of run.slots) {
-    const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.status})` : s.outcome;
+    const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.changedOnly ?? s.status})` : `${s.outcome}${s.changedOnly ? ' (changed files)' : ''}`;
     const time = s.durationMs === undefined ? '' : `  ${(s.durationMs / 1000).toFixed(1)}s`;
     console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
   }
@@ -149,6 +167,11 @@ function main() {
   const startedAt = new Date().toISOString();
   const git = gitInfo(root); // before running slots, so dirty reflects the code under test
   fs.mkdirSync(path.resolve(root, reportsDir), { recursive: true });
+  let changed;
+  if (opts.changedOnly) {
+    changed = { ...changedFiles(root), base: git.commit, list: path.resolve(root, reportsDir, 'changed-files.txt') };
+    fs.writeFileSync(changed.list, changed.files.map((f) => `${f}\n`).join(''));
+  }
 
   // An on-demand slot (e.g. slow mutation testing) runs only when named with --slot.
   const names = opts.slots.length ? opts.slots : Object.keys(config.slots).filter((name) => config.slots[name].run !== 'on-demand');
@@ -159,13 +182,13 @@ function main() {
   // Without --slot, skipped on-demand slots are still listed in run.json, as not-run.
   const slots = (opts.slots.length ? names : Object.keys(config.slots)).map((name) =>
     names.includes(name)
-      ? runSlot(name, config.slots[name], root, reportsDir)
+      ? runSlot(name, config.slots[name], root, reportsDir, changed)
       : { name, status: config.slots[name].status, required: isRequired(name, config.slots[name]), outcome: 'not-run', run: 'on-demand' },
   );
 
   // Only required slots decide; a required slot that did not run (prose-only, empty) fails.
-  // A skipped on-demand slot does not decide: it was not asked for.
-  const required = slots.filter((s) => s.required && s.run !== 'on-demand');
+  // A skipped on-demand slot does not decide: it was not asked for; nor does one skipped because nothing changed.
+  const required = slots.filter((s) => s.required && s.run !== 'on-demand' && s.changedOnly !== 'unchanged');
   const outcome = required.some((s) => s.outcome === 'error') ? 'error'
     : required.every((s) => s.outcome === 'pass') ? 'pass' : 'fail';
 
@@ -176,7 +199,7 @@ function main() {
     finishedAt: new Date().toISOString(),
     tool: { name: 'pleach-verify', version },
     git,
-    options: opts.slots.length ? { slots: opts.slots } : {},
+    options: { ...(opts.slots.length && { slots: opts.slots }), ...(opts.changedOnly && { changedOnly: true }) },
     slots,
     result: { outcome, exitCode: EXIT[outcome] },
   };

@@ -46,7 +46,9 @@ function installGitHooks({ project, pin }) {
       fail(`${file} already exists and was not installed by Pleach; merge it by hand or remove it`);
     }
     // shortcut: verify checks the working tree, not only the staged changes; fine while commits are whole.
-    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by pleach install (null adapter); reinstall to update.\n${cd} && exec ${launcher(pin)} verify --config pleach.json\n`);
+    // pre-commit checks what changed since HEAD; pre-push (and CI) run everything.
+    const only = hook === 'pre-commit' ? ' --changed-only' : '';
+    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by pleach install (null adapter); reinstall to update.\n${cd} && exec ${launcher(pin)} verify --config pleach.json${only}\n`);
     fs.chmodSync(file, 0o755);
     console.log(`installed ${file}`);
   }

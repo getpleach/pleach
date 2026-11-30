@@ -28,10 +28,25 @@ function slots(dir) {
   const strykerJson = stryker.jsonReporter?.fileName ?? 'reports/mutation/mutation.json';
   return {
     format: has('prettier')
-      ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/react/prettier-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
+      ? {
+          slot: {
+            status: 'native',
+            command: 'node "$PLEACH_BINDINGS/react/prettier-check.js" .pleach/reports/format.json',
+            changedOnly: 'node "$PLEACH_BINDINGS/react/prettier-check.js" .pleach/reports/format.json --changed',
+            report: { format: 'json' },
+          },
+        }
       : { hint: 'add prettier to devDependencies' },
     'static-analysis': has('eslint')
-      ? { slot: { status: 'native', command: `node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis.sarif${tsc}`, report: { format: 'sarif' } } }
+      ? {
+          slot: {
+            status: 'native',
+            command: `node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis.sarif${tsc}`,
+            // tsc still checks the whole project: a change can break types elsewhere.
+            changedOnly: `node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis.sarif --changed${tsc}`,
+            report: { format: 'sarif' },
+          },
+        }
       : { hint: 'add eslint (and typescript with tsconfig.json) to devDependencies' },
     'architecture-rules':
       has('dependency-cruiser') && has('vitest') && exists('arch')

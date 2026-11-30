@@ -105,6 +105,14 @@ One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misco
 | Java tests | `target/surefire-reports/`; a compile error shows up as `error` on both test slots |
 | npm tests | `.pleach/reports/<slot>.xml` |
 
+### Checking only what changed
+
+```sh
+npx @getpleach/cli@<version> verify --changed-only
+```
+
+checks what changed since the last commit. With no change it passes at once; a slot with a `changedOnly` command (in `pleach.json`) checks only the changed files; the others run whole. The `pre-commit` and Claude Code hooks use it; `pre-push` and CI run the full `verify`. `init` writes `changedOnly` where the tool can take a file list (Prettier, ESLint); add your own the same way, reading the list from `$PLEACH_CHANGED_FILES`.
+
 ### Mutation testing (optional, on demand)
 
 Mutation testing changes the code on purpose (a `>=` into `>`, a return value into `null`) and checks that some test fails: it finds tests that run the code without checking it, which coverage cannot. It is slow, so the `mutation` slot is `on-demand`: plain `verify` (git hooks, the agent loop) skips it, and you run it with

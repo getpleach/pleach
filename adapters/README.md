@@ -4,7 +4,7 @@ The agent accelerates, it does not guarantee (`docs/design.md` §7). The `null` 
 
 | Adapter | Installs | Capabilities ([`adapter.json`](null/adapter.json)) |
 |---|---|---|
-| [`null`](null) | git `pre-commit` and `pre-push` hooks that run `verify` | instructions (`AGENTS.md`), quality gates |
+| [`null`](null) | git `pre-commit` (`verify --changed-only`) and `pre-push` (`verify`) hooks | instructions (`AGENTS.md`), quality gates |
 | [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.local.json` | instructions (`AGENTS.md`, read natively), agent loop |
 
 Each `adapter.json` declares the capabilities the adapter covers, `pleach doctor` shows the ones that are installed and what is missing.
@@ -29,7 +29,7 @@ Reinstalling is safe. The installer never overwrites a git hook it did not write
 
 ## Claude Code Stop hook
 
-When Claude is about to finish a turn, the hook runs `verify`:
+When Claude is about to finish a turn, the hook runs `verify --changed-only`, so a turn that changed nothing stops at once:
 
 | `verify` exit | Hook exit | Effect |
 |---|---|---|
@@ -46,4 +46,4 @@ Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude
 - `verify` needs a commit, so hooks installed in a repository with none block its first commit (`install` warns).
 - Git hooks check the working tree, not only the staged changes.
 - One project (`pleach.json`) per git repository.
-- `verify` runs every slot except the `on-demand` ones on every commit, push and Stop: there is no `--changed-only` yet.
+- `--changed-only` narrows only the slots with a `changedOnly` command (Prettier, ESLint in the React binding); builds and tests still run whole whenever something changed.
