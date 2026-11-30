@@ -140,9 +140,26 @@ function adapters() {
   }
 }
 
+// Known violations frozen with each tool's own mechanism (docs/getting-started.md, "Existing projects").
+// shortcut: default file names and the pom's own settings only; a store configured elsewhere is not seen.
+const BASELINE_FILES = ['eslint-suppressions.json', '.dependency-cruiser-known-violations.json', '.gitleaksignore', 'archunit_store'];
+
+function baselines() {
+  const pom = path.join(project, 'pom.xml');
+  const text = fs.existsSync(pom) ? fs.readFileSync(pom, 'utf8') : '';
+  const found = [
+    ...BASELINE_FILES.filter((f) => fs.existsSync(path.join(project, f))),
+    ...[...text.matchAll(/<(?:excludeFromFailureFile|suppressionsLocation)>([^<]+)</g)].map((m) => m[1].trim()),
+  ];
+  if (!found.length) return;
+  console.log('\nBaselines (known violations the gates let through)');
+  for (const file of [...new Set(found)]) info(`${file}: should only shrink; review changes to it like changes to the gates`);
+}
+
 console.log(`pleach doctor ${version} (${project})\n`);
 environment();
 slots();
 adapters();
+baselines();
 console.log(`\ndoctor: ${problems ? `${problems} to fix (exit 1)` : 'nothing to fix (exit 0)'}`);
 process.exitCode = problems ? 1 : 0;

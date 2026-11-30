@@ -8,6 +8,9 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - `pleach doctor` marks hooks installed for another version than the one `pleach.json` pins, and names the `install` command that updates them (#38).
 - `verify`'s pin-mismatch error says that installed hooks run the version they were installed with, and how to reinstall them (#38).
 - Getting-started guide: install the hooks after the first commit, and reinstall them after changing the pin.
+- Getting-started guide: freezing today's violations on an existing project with each tool's own baseline (ESLint suppressions, PMD/CPD `excludeFromFailureFile`, Checkstyle suppressions, ArchUnit `FreezingArchRule`, dependency-cruiser known violations, `nosemgrep`), and reviewing baseline changes like gate changes (#41).
+- React binding: ESLint's unused suppressions (a fixed violation still in `eslint-suppressions.json`) fail the `static-analysis` slot instead of making it a misconfiguration, so the baseline only shrinks (#41).
+- `pleach doctor` lists the baselines it finds (#41).
 
 ## 0.1.0-beta.4
 

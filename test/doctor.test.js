@@ -65,3 +65,16 @@ test('doctor: hooks installed for another version than the pin need a reinstall'
   assert.strictEqual(install(dir).status, 0);
   assert.strictEqual(doctor(dir).status, 0);
 });
+
+test('doctor: lists the baselines it finds, without counting them as problems', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.strictEqual(install(dir).status, 0);
+  assert.doesNotMatch(doctor(dir).stdout, /Baselines/);
+  fs.writeFileSync(path.join(dir, 'eslint-suppressions.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project><excludeFromFailureFile>pmd-baseline.properties</excludeFromFailureFile></project>');
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /-- {2}eslint-suppressions\.json: should only shrink/);
+  assert.match(r.stdout, /-- {2}pmd-baseline\.properties: should only shrink/);
+});

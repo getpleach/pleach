@@ -228,7 +228,7 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
   4. Thin agent adapters (Claude Code plugin from a git repo).
   5. **Devcontainer** = sandbox + identical environment for both humans and agents.
 - Project pins the Pleach version; upgrades are PRs that run the benchmark.
-- CODEOWNERS on gates, CI and acceptance tests: changes need the other person's review. New ratchet rules are shared decisions.
+- CODEOWNERS on gates (baselines included), CI and acceptance tests: changes need the other person's review. New ratchet rules are shared decisions.
 - `pleach doctor` is the first command a new collaborator runs.
 - Timing: start with monorepo + Copier + devcontainer + `verify` as a script. Build the CLI and native packages when a second real project shows what actually repeats.
 

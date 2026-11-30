@@ -117,6 +117,25 @@ Java: add `pitest-maven` with `pitest-junit5-plugin` to the pom, as in [`example
 
 React/TypeScript: add `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, and a `stryker.config.json` as in [`examples/react`](../examples/react) with `"reporters": ["json", ...]`, a `jsonReporter.fileName` (the sample uses `.pleach/stryker/mutation.json`, already ignored by git) and `thresholds.break`, which decides pass or fail. Same report as Java.
 
+### Existing projects: freeze today's violations
+
+On a project with years of history, `verify` fails on the first run because of violations that are already there. Do not turn the rules off: record today's violations once in a **baseline**, so `verify` fails only on new ones, and fix the old ones a hotspot at a time. Pleach uses each tool's own baseline; the slot commands do not change.
+
+| Slot | Tool | Baseline | Shrinks by itself? |
+|---|---|---|---|
+| `static-analysis` | ESLint (≥ 9.24) | `eslint --suppress-all` writes `eslint-suppressions.json` | yes: a fixed violation left in it fails the slot until `eslint --prune-suppressions` removes it |
+| `static-analysis` | PMD, CPD (`maven-pmd-plugin`) | `<excludeFromFailureFile>` in the plugin configuration: for PMD a properties file, one `fully.qualified.Class=RuleA,RuleB` per line; for CPD a list of files ([format](https://maven.apache.org/plugins/maven-pmd-plugin/examples/violation-exclusions.html)) | no |
+| `static-analysis` | Checkstyle | `<suppressionsLocation>` pointing to a suppressions file (`<suppress files="Foo\.java" checks="LineLength"/>`) | no |
+| `architecture-rules` | ArchUnit | `FreezingArchRule.freeze(rule)`; the first run writes `archunit_store/` with `freeze.store.default.allowStoreCreation=true` in `src/test/resources/archunit.properties` | yes: fixed violations are removed from the store |
+| `architecture-rules` | dependency-cruiser | `depcruise --output-type baseline src > .dependency-cruiser-known-violations.json`, then `--ignore-known` | no |
+| `sast` | Semgrep | `// nosemgrep: <rule-id>` on the line, with the reason | no |
+| `secrets` | gitleaks | none: rotate the secret. `.gitleaksignore` (one fingerprint per line) only for false positives | — |
+| `format` | Spotless, Prettier | none: format everything once, in a commit of its own (or Spotless `ratchetFrom` for files changed since a branch) | — |
+
+A baseline is part of the gates: a change that adds to it lets a violation through. Commit it, review changes to it like changes to `pleach.json` (a T2 change; give it a `CODEOWNERS` entry), and make it smaller in the same change that fixes a violation. For the tools whose baseline does not shrink by itself, that review is the only ratchet. `pleach doctor` lists the baselines it finds.
+
+New projects start at zero and need none.
+
 ## 6. Run it on every commit and in the agent loop
 
 ```sh
