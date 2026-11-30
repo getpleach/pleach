@@ -2,7 +2,9 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
-## Unreleased
+## 0.1.0-beta.5
+
+Upgrading: after moving the pin to this version, run `pleach install` again (the hooks have the version written in, and now `pre-commit` and the Stop hook use `--changed-only`); `pleach doctor` flags hooks that are still on the old version.
 
 - `pleach install` warns when the repository has no commit yet: `verify` needs one, so the `pre-commit` hook would block the first commit (#38).
 - `pleach doctor` marks hooks installed for another version than the one `pleach.json` pins, and names the `install` command that updates them (#38).
