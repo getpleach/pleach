@@ -59,6 +59,11 @@
           "type": "string",
           "minLength": 1
         },
+        "changedOnly": {
+          "description": "Command run instead of command under verify --changed-only, when some changed file still exists: checks only the files listed in $PLEACH_CHANGED_FILES (one per line, relative to the project). Same exit codes and report as command.",
+          "type": "string",
+          "minLength": 1
+        },
         "report": {
           "type": "object",
           "additionalProperties": false,

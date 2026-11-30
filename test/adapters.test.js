@@ -28,6 +28,8 @@ test('null adapter: pre-commit runs verify and blocks a failing commit', () => {
   for (const hook of ['pre-commit', 'pre-push']) {
     assert.ok(fs.statSync(path.join(dir, '.git', 'hooks', hook)).mode & 0o100, `${hook} is executable`);
   }
+  assert.match(fs.readFileSync(path.join(dir, '.git', 'hooks', 'pre-commit'), 'utf8'), /verify --config pleach\.json --changed-only\n/);
+  assert.match(fs.readFileSync(path.join(dir, '.git', 'hooks', 'pre-push'), 'utf8'), /verify --config pleach\.json\n/);
 
   fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
   git(dir, 'add', 'a.txt');

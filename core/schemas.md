@@ -44,6 +44,7 @@ Rules `verify` enforces (not expressible in the schema):
 
 - Core slots are always required; `required: false` on a core slot is a misconfiguration (exit `2`).
 - `run` is `always` (default) or `on-demand`. An on-demand slot runs only when named with `--slot`; otherwise `run.json` lists it with `outcome: not-run` and `run: on-demand`, and it does not decide the result, even when required. Core slots always run (`run: on-demand` on one is exit `2`).
+- `changedOnly` (on a `native` or `generic` slot) is the command `verify --changed-only` runs instead of `command` when some changed file still exists; it checks only the files listed in `$PLEACH_CHANGED_FILES` and writes the same report. In `run.json` such a slot has `changedOnly: files`; when nothing changed, every slot has `outcome: not-run` and `changedOnly: unchanged`, and does not decide the result.
 - A core slot that is `prose-only` or `empty` fails `verify` (see `slots.md`). In the example above `sast: empty` makes `verify` fail until it is filled.
 - Default report path is `<reportsDir>/<slot>.<ext>` (`.xml`, `.sarif`, `.json`) **(proposed)**.
 - A report path ending in `/` is a directory of reports, e.g. one JUnit file per test class. `verify` empties it before the slot runs and needs at least one `*.<ext>` file in it afterwards (for SARIF also `*.sarif.json`). It must be a build output: inside the project, ignored by git, with no tracked file, and not holding `reportsDir` (otherwise exit `2`, before any slot runs).

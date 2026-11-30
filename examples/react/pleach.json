@@ -5,11 +5,13 @@
     "format": {
       "status": "native",
       "command": "node \"$PLEACH_BINDINGS/react/prettier-check.js\" .pleach/reports/format.json",
+      "changedOnly": "node \"$PLEACH_BINDINGS/react/prettier-check.js\" .pleach/reports/format.json --changed",
       "report": { "format": "json" }
     },
     "static-analysis": {
       "status": "native",
       "command": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis.sarif && (node_modules/.bin/tsc || exit 1)",
+      "changedOnly": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis.sarif --changed && (node_modules/.bin/tsc || exit 1)",
       "report": { "format": "sarif" }
     },
     "architecture-rules": {
