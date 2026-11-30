@@ -11,6 +11,9 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - `verify --changed-only` checks what changed since `HEAD`: with no change no slot runs and `verify` passes; a slot's optional `changedOnly` command checks only the changed files (`$PLEACH_CHANGED_FILES`, `$PLEACH_BASE`), the other slots run whole. `run.json` records `options.changedOnly` and each slot's `changedOnly` (`files` or `unchanged`) (#22).
 - The `pre-commit` and Claude Code Stop hooks run `verify --changed-only`; `pre-push` and CI keep the full `verify`. Reinstall the hooks to get it (#22).
 - React binding: `pleach init` writes `changedOnly` for Prettier and ESLint (`--changed` on both helpers); `tsc` still checks the whole project (#22).
+- Getting-started guide: freezing today's violations on an existing project with each tool's own baseline (ESLint suppressions, PMD/CPD `excludeFromFailureFile`, Checkstyle suppressions, ArchUnit `FreezingArchRule`, dependency-cruiser known violations, `nosemgrep`), and reviewing baseline changes like gate changes (#41).
+- React binding: ESLint's unused suppressions (a fixed violation still in `eslint-suppressions.json`) fail the `static-analysis` slot instead of making it a misconfiguration, so the baseline only shrinks (#41).
+- `pleach doctor` lists the baselines it finds (#41).
 
 ## 0.1.0-beta.4
 
