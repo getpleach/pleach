@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 'use strict';
 // static-analysis slot for ESLint: converts ESLint's JSON output to a minimal SARIF 2.1.0 report,
-// so no SARIF formatter dependency is needed. Usage (from the project root): node eslint-sarif.js <reportPath>
+// so no SARIF formatter dependency is needed. Usage (from the project root): node eslint-sarif.js <reportPath> [--changed]
+// --changed lints only the files in $PLEACH_CHANGED_FILES (verify --changed-only).
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+const { changedFiles } = require('../changed-files');
+
 const report = process.argv[2];
-const run = spawnSync('node_modules/.bin/eslint', ['--format', 'json', '.'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const files = process.argv[3] === '--changed' ? ['--no-warn-ignored', ...changedFiles()] : ['.'];
+const run = spawnSync('node_modules/.bin/eslint', ['--format', 'json', ...files], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 process.stderr.write(run.stderr ?? '');
 // ESLint: 0 no errors, 1 lint errors, 2 config or crash (stdout is then not JSON). It also exits 2
 // when eslint-suppressions.json (the baseline) lists violations that are fixed: the baseline must

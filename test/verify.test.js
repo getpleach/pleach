@@ -69,7 +69,6 @@ test('misconfiguration: exit 2 and no run.json', () => {
   assert.strictEqual(verify(project({ format: { ...slot(0, 'format'), required: false } })).code, 2);
   assert.strictEqual(verify(project({ sast: { status: 'native' } })).code, 2);
   assert.strictEqual(verify(project(), '--slot', 'nope').code, 2);
-  assert.strictEqual(verify(project(), '--changed-only').code, 2);
 });
 
 test('--slot runs only the selected slots', () => {
@@ -169,4 +168,35 @@ test('run: on-demand is refused on a core slot and must be a known value', () =>
     assert.strictEqual(code, 2);
     assert.match(stderr, message);
   }
+});
+
+test('--changed-only: nothing changed skips every slot; a changedOnly command gets the changed files', () => {
+  // The changedOnly command copies the list of changed files into its report.
+  const listing = { status: 'native', command: 'node slot.js 0 .pleach/reports/format.json', changedOnly: 'cp "$PLEACH_CHANGED_FILES" .pleach/reports/format.json && test -n "$PLEACH_BASE"', report: { format: 'json' } };
+  const dir = project({ format: listing, 'unit-tests': slot(1, 'unit-tests') });
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.pleach/\n'); // unchanged
+  let r = verify(dir, '--changed-only');
+  assert.strictEqual(r.code, 0, 'a failing slot is not run when nothing changed');
+  assert.ok(r.run.slots.every((s) => s.outcome === 'not-run' && s.changedOnly === 'unchanged'));
+  assert.deepStrictEqual(r.run.options, { changedOnly: true });
+  assert.match(r.stdout, /unit-tests\s+not run \(unchanged\)/);
+
+  fs.writeFileSync(path.join(dir, 'new.txt'), 'x');
+  fs.rmSync(path.join(dir, '.gitignore'));
+  fs.writeFileSync(path.join(dir, '.git', 'info', 'exclude'), '.pleach/\n');
+  r = verify(dir, '--changed-only');
+  assert.strictEqual(r.code, 1, 'the other slots run whole');
+  const format = r.run.slots.find((s) => s.name === 'format');
+  assert.strictEqual(format.changedOnly, 'files');
+  assert.strictEqual(fs.readFileSync(path.join(dir, '.pleach', 'reports', 'format.json'), 'utf8'), 'new.txt\n', 'deleted files are not listed');
+  assert.strictEqual(r.run.slots.find((s) => s.name === 'unit-tests').outcome, 'fail');
+
+  assert.strictEqual(verify(dir).run.slots.find((s) => s.name === 'format').changedOnly, undefined, 'plain verify runs command');
+});
+
+test('changedOnly must be a command on a runnable slot', () => {
+  const dir = project({ secrets: { status: 'empty', changedOnly: 'x' } });
+  const r = verify(dir);
+  assert.strictEqual(r.code, 2);
+  assert.match(r.stderr, /changedOnly must be a command/);
 });

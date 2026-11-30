@@ -58,7 +58,8 @@ Some slots exist only in some bindings (e.g. `visual`). A binding may declare ex
 `pleach verify [--slot <name>] [--changed-only] [--format text|json]` runs the slots and aggregates their results:
 
 - exit `0`: all required slots pass; `1`: at least one failure; `2`: misconfiguration;
-- an `on-demand` slot (e.g. `mutation`, too slow for every commit) runs only with `--slot <name>`; git hooks and the agent loop run plain `verify`, so they skip it;
+- an `on-demand` slot (e.g. `mutation`, too slow for every commit) runs only with `--slot <name>`; git hooks and the agent loop do not name it, so they skip it;
+- `--changed-only` checks what changed in the working tree since `HEAD` (tracked changes and untracked files, within the project). With no change, no slot runs and `verify` passes. Otherwise a slot with a `changedOnly` command runs that instead of `command`, with `$PLEACH_CHANGED_FILES` (a file listing the changed files that still exist, one per line, relative to the project) and `$PLEACH_BASE` (the `HEAD` commit); every other slot runs whole. The `pre-commit` and Claude Code Stop hooks use it; `pre-push` and CI run plain `verify`;
 - one report (file or directory) per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).
 
 Until the CLI exists, `verify` can be a script with the same contract.
@@ -67,5 +68,4 @@ Until the CLI exists, `verify` can be a script with the same contract.
 
 - Where reports are written (e.g. `.pleach/reports/<slot>.<ext>`) and how `run.json` references them.
 - How a project declares which optional slots it requires (config file, see `docs/design.md` §15).
-- Whether `--changed-only` is part of every slot's contract or only of `verify`.
 - Whether `format` should report or fix (agents benefit from auto-fix; CI must only check).
