@@ -124,7 +124,9 @@ npx @getpleach/cli@<version> install null          # git pre-commit and pre-push
 npx @getpleach/cli@<version> install claude-code   # also a Claude Code Stop hook
 ```
 
-Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json`, which you commit. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
+Install after the first commit: `verify` needs one, so in a repository with no commit the `pre-commit` hook blocks the first commit (`install` warns; make that commit with `git commit --no-verify`, then run `verify`).
+
+Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json`, which you commit. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit `.claude/settings.json`). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
 
 `install` warns if the project has no `AGENTS.md`. Agent instructions are part of the core: add one with the build and test commands and the project's rules.
 

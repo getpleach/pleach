@@ -51,7 +51,7 @@ function loadConfig(file) {
   if (config.version !== 1) throw new ConfigError('config version must be 1');
   // A pinned project must run with exactly that Pleach: hooks, CI and agents then share one version.
   if (config.pleach !== undefined && config.pleach !== version) {
-    throw new ConfigError(`${path.basename(file)} pins pleach ${config.pleach}, but this is pleach ${version}`);
+    throw new ConfigError(`${path.basename(file)} pins pleach ${config.pleach}, but this is pleach ${version} (git hooks and the Claude Code hook run the version they were installed with: reinstall them with npx @getpleach/cli@${config.pleach} install <adapter>)`);
   }
   const slots = config.slots;
   if (!slots || typeof slots !== 'object') throw new ConfigError('config has no slots');

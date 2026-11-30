@@ -60,6 +60,16 @@ test('install fails without pleach.json or with an unknown adapter', () => {
   assert.strictEqual(install('null', dir).status, 1);
 });
 
+test('install warns that the hooks will block the first commit of a repository with none', () => {
+  const dir = project();
+  assert.doesNotMatch(install('null', dir).stderr, /no commit yet/);
+  fs.rmSync(path.join(dir, '.git'), { recursive: true });
+  git(dir, 'init', '-q');
+  const r = install('null', dir);
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stderr, /no commit yet.*block the first commit.*--no-verify/);
+});
+
 test('claude-code adapter: installs git hooks and merges the Stop hook into settings.local.json', () => {
   const dir = project();
   const file = path.join(dir, '.claude', 'settings.local.json');
