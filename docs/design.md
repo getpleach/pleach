@@ -231,12 +231,12 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
 - CODEOWNERS on gates (baselines included), CI and acceptance tests: changes need the other person's review. New ratchet rules are shared decisions.
 - `pleach doctor` is the first command a new collaborator runs.
 - Timing: start with monorepo + Copier + devcontainer + `verify` as a script. Build the CLI and native packages when a second real project shows what actually repeats.
+- First pilot: a private Java/Maven app (backend first, React Native client later). Its findings feed the beta work.
 
 ## 15. Open questions
 
 - Config file format and name (`pleach.yaml`?) and its schema.
 - Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
-- Which project is the first pilot (Rootology is not necessarily the target).
 - Benchmark tasks: where they come from and how hidden tests are kept hidden from the agent.
 - Maven namespace (`io.github.<user>` vs custom domain).
 - Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
