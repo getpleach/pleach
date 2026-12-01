@@ -1,0 +1,9 @@
+{
+  "name": "goose",
+  "description": "goose: runs verify when goose finishes a turn and makes it continue on failure.",
+  "requires": ["null"],
+  "capabilities": {
+    "instructions": "AGENTS.md, read natively",
+    "agent-loop": "Stop hook (project plugin) runs verify; failing checks make goose continue instead of stopping"
+  }
+}

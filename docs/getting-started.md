@@ -111,7 +111,7 @@ One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misco
 npx @getpleach/cli@<version> verify --changed-only
 ```
 
-checks what changed since the last commit. With no change it passes at once; a slot with a `changedOnly` command (in `pleach.json`) checks only the changed files; the others run whole. The `pre-commit` and Claude Code hooks use it; `pre-push` and CI run the full `verify`. `init` writes `changedOnly` where the tool can take a file list (Prettier, ESLint); add your own the same way, reading the list from `$PLEACH_CHANGED_FILES`.
+checks what changed since the last commit. With no change it passes at once; a slot with a `changedOnly` command (in `pleach.json`) checks only the changed files; the others run whole. The `pre-commit` and agent Stop hooks use it; `pre-push` and CI run the full `verify`. `init` writes `changedOnly` where the tool can take a file list (Prettier, ESLint); add your own the same way, reading the list from `$PLEACH_CHANGED_FILES`.
 
 ### Mutation testing (optional, on demand)
 
@@ -149,11 +149,12 @@ New projects start at zero and need none.
 ```sh
 npx @getpleach/cli@<version> install null          # git pre-commit and pre-push hooks
 npx @getpleach/cli@<version> install claude-code   # also a Claude Code Stop hook
+npx @getpleach/cli@<version> install goose         # or a goose Stop hook
 ```
 
 Install after the first commit: `verify` needs one, so in a repository with no commit the `pre-commit` hook blocks the first commit (`install` warns; make that commit with `git commit --no-verify`, then run `verify`).
 
-Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json`, which you commit. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit `.claude/settings.json`). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
+Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json` and the goose hook to `.agents/plugins/pleach/`; commit both. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit the agent hook files). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
 
 `install` warns if the project has no `AGENTS.md`. Agent instructions are part of the core: add one with the build and test commands and the project's rules.
 

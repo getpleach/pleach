@@ -7,6 +7,7 @@
 // no machine-specific paths, so the Claude Code hook goes to the shared .claude/settings.json.
 // Without a pin (e.g. a checkout of this repo), hooks use absolute paths to this checkout and the
 // Claude Code hook goes to .claude/settings.local.json.
+// The goose hook is a project plugin in .agents/plugins/pleach/ either way.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -15,6 +16,7 @@ const ADAPTERS = __dirname;
 const BIN = path.join(ADAPTERS, '..', 'bin', 'pleach.js');
 const MARKER = 'pleach-managed';
 const STOP_HOOK_MARKERS = ['claude-stop-hook', path.join(ADAPTERS, 'claude-code', 'stop-hook.js')];
+const GOOSE_PLUGIN = path.join('.agents', 'plugins', 'pleach');
 
 function fail(message) {
   console.error(`install: ${message}`);
@@ -75,7 +77,24 @@ function installClaudeCode({ project, config, pin }) {
   console.log(`installed Stop hook in ${file}`);
 }
 
-const INSTALLERS = { null: installGitHooks, 'claude-code': installClaudeCode };
+// goose runs the same Stop hook script: exit 2 with the reason on stderr blocks the end of the turn.
+function installGoose({ project, config, pin }) {
+  const dir = path.join(project, GOOSE_PLUGIN);
+  const manifest = path.join(dir, 'plugin.json');
+  if (fs.existsSync(manifest) && !fs.readFileSync(manifest, 'utf8').includes(MARKER)) {
+    fail(`${manifest} already exists and was not installed by Pleach; merge it by hand or remove it`);
+  }
+  // goose sets $PLUGIN_ROOT to the plugin dir, so a pinned hook finds pleach.json in any clone.
+  const configArg = pin ? `"$PLUGIN_ROOT/../../../pleach.json"` : `"${config}"`;
+  const hooks = { hooks: { Stop: [{ hooks: [{ type: 'command', command: `${launcher(pin)} stop-hook ${configArg}`, timeout: 600 }] }] } };
+  fs.mkdirSync(path.join(dir, 'hooks'), { recursive: true });
+  fs.writeFileSync(manifest, JSON.stringify({ name: 'pleach', version: pin ?? '0.0.0', description: `${MARKER}: runs pleach verify when goose finishes a turn (pleach install goose; reinstall to update)` }, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'hooks', 'hooks.json'), JSON.stringify(hooks, null, 2) + '\n');
+  console.log(`installed goose Stop hook in ${dir}`);
+  if (!pin) console.warn(`install: ${dir} has paths to this machine; do not commit it`);
+}
+
+const INSTALLERS = { null: installGitHooks, 'claude-code': installClaudeCode, goose: installGoose };
 
 function install(name, target, done = new Set()) {
   if (done.has(name)) return;

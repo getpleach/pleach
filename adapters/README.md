@@ -6,6 +6,7 @@ The agent accelerates, it does not guarantee (`docs/design.md` §7). The `null` 
 |---|---|---|
 | [`null`](null) | git `pre-commit` (`verify --changed-only`) and `pre-push` (`verify`) hooks | instructions (`AGENTS.md`), quality gates |
 | [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.local.json` | instructions (`AGENTS.md`, read natively), agent loop |
+| [`goose`](goose) | `null`, plus a goose Stop hook: a project plugin in `.agents/plugins/pleach/` | instructions (`AGENTS.md`, read natively), agent loop |
 
 Each `adapter.json` declares the capabilities the adapter covers, `pleach doctor` shows the ones that are installed and what is missing.
 
@@ -16,16 +17,17 @@ For a project that has a `pleach.json` and is inside a git repository:
 ```sh
 npx @getpleach/cli@<version> install null [project-dir]
 npx @getpleach/cli@<version> install claude-code [project-dir]
+npx @getpleach/cli@<version> install goose [project-dir]
 ```
 
-| `pleach.json` | Installed hooks run | Claude Code hook goes to |
-|---|---|---|
-| pins a version (`"pleach": "x.y.z"`) | `npx --yes @getpleach/cli@x.y.z`, from the repo root: no machine-specific paths, works in every clone | `.claude/settings.json` (shared, committed) |
-| no pin (e.g. a checkout of this repo: `node bin/pleach.js install ...`) | this checkout, by absolute path | `.claude/settings.local.json` (personal) |
+| `pleach.json` | Installed hooks run | Claude Code hook goes to | goose hook |
+|---|---|---|---|
+| pins a version (`"pleach": "x.y.z"`) | `npx --yes @getpleach/cli@x.y.z`, from the repo root: no machine-specific paths, works in every clone | `.claude/settings.json` (shared, committed) | finds `pleach.json` through `$PLUGIN_ROOT`; commit `.agents/plugins/pleach/` |
+| no pin (e.g. a checkout of this repo: `node bin/pleach.js install ...`) | this checkout, by absolute path | `.claude/settings.local.json` (personal) | absolute paths: do not commit (`install` warns) |
 
 Git hooks are not versioned by git, so each clone runs `pleach install null` once.
 
-Reinstalling is safe. The installer never overwrites a git hook it did not write, and keeps any other settings and hooks in `.claude/settings.local.json`.
+Reinstalling is safe. The installer never overwrites a git hook or a goose plugin it did not write, and keeps any other settings and hooks in `.claude/settings.local.json`.
 
 ## Claude Code Stop hook
 
@@ -39,9 +41,14 @@ When Claude is about to finish a turn, the hook runs `verify --changed-only`, so
 
 Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude cannot fix does not loop forever.
 
+## goose Stop hook
+
+goose loads project plugins from `.agents/plugins/` when it starts in the project, and reads `AGENTS.md` natively. The plugin runs the same script on goose's `Stop` event (`pleach stop-hook`), with the same exit codes: on `2`, goose gets the summary and keeps working. Tried with goose 1.61.1: the model receives the reason and fixes the failing slot. goose ends the turn anyway after a number of consecutive blocks (`GOOSE_STOP_HOOK_BLOCK_CAP`).
+
 ## Known limits
 
 - A pinned version must be published on npm for the hooks to run.
+- The goose hook runs `pleach stop-hook`, which versions up to 0.1.0-beta.5 do not have: pin a later version before installing it.
 - Hooks have the pinned version written in: after changing the pin, run `install` again (`pleach doctor` flags stale hooks).
 - `verify` needs a commit, so hooks installed in a repository with none block its first commit (`install` warns).
 - Git hooks check the working tree, not only the staged changes.

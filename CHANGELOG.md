@@ -4,6 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `goose` adapter: `pleach install goose` writes a project plugin in `.agents/plugins/pleach/` whose `Stop` hook runs `verify --changed-only` and makes goose continue on failure, like the Claude Code hook; `pleach doctor` shows it and flags a stale pin (#56).
+- `pleach stop-hook` is the agent-neutral name of the Stop hook command; `claude-stop-hook` still works (#56).
 - The Stop hook's "rerun one slot" hint names the command the hooks run: `npx --yes @getpleach/cli@<pinned version>` in a pinned project, instead of a bare `pleach` that agents had to guess (one guessed `@latest`) (#55).
 - Java binding: each test slot has its own report directory. `bindings/java/surefire-report.js` runs `mvn test` and copies Surefire's XML into `.pleach/reports/architecture-rules/` or `.pleach/reports/unit-tests/`; before, both slots read `target/surefire-reports/`, and `unit-tests` deleted the report of a failing `architecture-rules`. Regenerate `pleach.json` with `pleach init`, or change the two test slots by hand as in `examples/java` (#50).
 - `verify` refuses two slots that share a report path (exit `2`) (#50).

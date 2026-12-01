@@ -12,6 +12,8 @@ const COMMANDS = {
   verify: path.join(ROOT, 'core', 'verify.js'),
   install: path.join(ROOT, 'adapters', 'install.js'),
   doctor: path.join(ROOT, 'core', 'doctor.js'),
+  'stop-hook': path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js'),
+  // Older name, still written in Claude Code settings installed before the goose adapter.
   'claude-stop-hook': path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js'),
 };
 
@@ -25,7 +27,7 @@ Usage:
   pleach verify [--config pleach.json] [--slot <name>]... [--format text|json]
                                      Run the slots in pleach.json and write run.json
                                      (exit 0 pass, 1 checks failed, 2 misconfiguration)
-  pleach install <adapter> [dir]     Install an adapter (null, claude-code) into a project
+  pleach install <adapter> [dir]     Install an adapter (null, claude-code, goose) into a project
   pleach doctor [dir]                Show slots, tools, adapters and environment, and what
                                      to fix before verify can pass (exit 0 ok, 1 to fix)
   pleach --version                   Print the version

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
-// Claude Code Stop hook: runs verify when Claude is about to stop.
-// Usage (written by pleach install): pleach claude-stop-hook <pleach.json>
+// Stop hook for Claude Code and goose: runs verify when the agent is about to stop.
+// Usage (written by pleach install): pleach stop-hook <pleach.json> (also as claude-stop-hook)
 // Runs verify --changed-only: a turn that changed nothing since HEAD stops at once.
-// Exit 0 lets Claude stop; exit 2 sends stderr to Claude and makes it continue.
-// Claude Code ends the turn anyway after 8 consecutive blocks, so a failure Claude cannot fix does not loop forever.
+// Exit 0 lets the agent stop; exit 2 sends stderr to the agent and makes it continue.
+// Both agents end the turn anyway after a number of consecutive blocks (Claude Code: 8; goose:
+// GOOSE_STOP_HOOK_BLOCK_CAP), so a failure the agent cannot fix does not loop forever.
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,6 +30,6 @@ if (run.status === 1) {
   console.error(`pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast tool output:\n${tail(run.stderr, 60)}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: ${pleach} verify --config ${config} --slot <name> (checks it whole)`);
   process.exit(2);
 }
-// Misconfiguration or crash (e.g. Docker not running): usually not something Claude can fix, so do not block.
+// Misconfiguration or crash (e.g. Docker not running): usually not something the agent can fix, so do not block.
 console.error(`pleach verify could not run (exit ${run.status}): ${tail(run.stderr, 20)}`);
 process.exit(1);

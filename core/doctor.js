@@ -11,7 +11,7 @@ const { CORE, ConfigError, loadConfig, checkReportDir, gitInfo } = require('./ve
 
 const ROOT = path.join(__dirname, '..');
 const BINDINGS = { java: require('../bindings/java/init'), react: require('../bindings/react/init') };
-const ADAPTERS = ['null', 'claude-code'];
+const ADAPTERS = ['null', 'claude-code', 'goose'];
 
 const project = path.resolve(process.argv[2] ?? '.');
 let problems = 0;
@@ -116,9 +116,11 @@ function adapters() {
   const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
   const hooks = hooksDir === undefined ? [] : ['pre-commit', 'pre-push'].map((h) => read(path.join(hooksDir, h)));
   const settings = ['settings.json', 'settings.local.json'].map((f) => read(path.join(project, '.claude', f))).find((t) => t.includes('claude-stop-hook'));
+  const goose = path.join(project, '.agents', 'plugins', 'pleach');
   const installed = {
     null: hooks.length > 0 && hooks.every((t) => t.includes('pleach-managed')) ? hooks : undefined,
     'claude-code': settings && [settings],
+    goose: read(path.join(goose, 'plugin.json')).includes('pleach-managed') ? [read(path.join(goose, 'hooks', 'hooks.json'))] : undefined,
   };
   let pin;
   try {
