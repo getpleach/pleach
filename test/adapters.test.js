@@ -108,6 +108,7 @@ test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconf
   assert.strictEqual(failing.status, 2);
   assert.match(failing.stderr, /verify failed/);
   assert.match(failing.stderr, /unit-tests\s+fail/);
+  assert.ok(failing.stderr.includes(`Rerun one slot with: node "${BIN}" verify --config ${config} --slot <name>`), failing.stderr);
 
   fs.writeFileSync(config, '{}');
   assert.strictEqual(stop().status, 1);
@@ -157,6 +158,8 @@ test('pinned project: hooks run npx @getpleach/cli@<version>, with no machine-sp
   const stop = spawnSync('sh', ['-c', command], { cwd: dir, env: { ...env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
   assert.strictEqual(stop.status, 2);
   assert.match(stop.stderr, /unit-tests\s+fail/);
+  // The suggested command runs the pinned version too: an agent has no `pleach` on PATH (#55).
+  assert.ok(stop.stderr.includes(`Rerun one slot with: npx --yes @getpleach/cli@${version} verify --config`), stop.stderr);
 });
 
 test('pleach CLI dispatches commands and passes exit codes on', () => {
