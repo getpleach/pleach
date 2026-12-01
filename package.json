@@ -1,6 +1,6 @@
 {
   "name": "@getpleach/cli",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "A language- and agent-agnostic framework for running coding agents in a trusted way: deterministic gates, executable specs, and evals by design.",
   "keywords": ["ai-agents", "coding-agents", "guardrails", "code-quality", "verification", "agents-md"],
   "homepage": "https://github.com/getpleach/pleach#readme",

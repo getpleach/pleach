@@ -48,7 +48,7 @@ goose loads project plugins from `.agents/plugins/` when it starts in the projec
 ## Known limits
 
 - A pinned version must be published on npm for the hooks to run.
-- The goose hook runs `pleach stop-hook`, which versions up to 0.1.0-beta.5 do not have: pin a later version before installing it.
+- The goose hook runs `pleach stop-hook`, which versions before 0.1.0-beta.6 do not have: pin 0.1.0-beta.6 or later before installing it.
 - Hooks have the pinned version written in: after changing the pin, run `install` again (`pleach doctor` flags stale hooks).
 - `verify` needs a commit, so hooks installed in a repository with none block its first commit (`install` warns).
 - Git hooks check the working tree, not only the staged changes.
