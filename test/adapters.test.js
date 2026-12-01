@@ -41,6 +41,20 @@ test('null adapter: pre-commit runs verify and blocks a failing commit', () => {
   assert.strictEqual(git(dir, 'log', '--oneline').stdout.trim().split('\n').length, 2, 'failing commit was not created');
 });
 
+test('null adapter: pre-push skips verify when the push only deletes refs', () => {
+  const dir = project();
+  assert.strictEqual(install('null', dir).status, 0);
+  setUnitTests(dir, 1);
+  const prePush = (input) => spawnSync('sh', [path.join(dir, '.git', 'hooks', 'pre-push')], { cwd: dir, input, encoding: 'utf8' });
+  const zero = '0'.repeat(40);
+  const head = git(dir, 'rev-parse', 'HEAD').stdout.trim();
+  // git's format: <local ref> <local sha> <remote ref> <remote sha>; deletions send (delete) and zeros.
+  assert.strictEqual(prePush(`(delete) ${zero} refs/heads/old ${head}\n`).status, 0);
+  assert.strictEqual(prePush('').status, 0);
+  assert.notStrictEqual(prePush(`refs/heads/main ${head} refs/heads/main ${zero}\n`).status, 0);
+  assert.notStrictEqual(prePush(`(delete) ${zero} refs/heads/old ${head}\nrefs/heads/main ${head} refs/heads/main ${zero}\n`).status, 0);
+});
+
 test('null adapter: refuses to overwrite a hook it did not install, reinstalls its own', () => {
   const dir = project();
   const hook = path.join(dir, '.git', 'hooks', 'pre-commit');
