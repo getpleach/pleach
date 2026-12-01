@@ -198,7 +198,7 @@ Start with a **rule-based policy**; add a model (e.g. Jev) only for the grey zon
 No qualitative or subjective evaluation as a primary signal.
 
 1. **Per task:** `verify` + hidden acceptance tests.
-2. **Framework benchmark:** a fixed suite of tasks, each with a spec and hidden tests, run across configurations (core only, core + Gherkin, ...), agents and adapters. Multiple runs per task (agents are non-deterministic). Metrics in a JSON run log:
+2. **Framework benchmark:** a fixed suite of tasks, each with a spec and hidden tests, run across configurations (core only, core + Gherkin, ...), agents, models and adapters. Multiple runs per task (agents are non-deterministic). Tasks are replayed from the pilot's history: the parent commit is the starting point, the commit message is the spec, the tests that commit added are the hidden tests. Metrics in a JSON run log:
    - pass rate on hidden tests;
    - mutation score;
    - gate violations;
@@ -237,7 +237,7 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
 
 - Config file format and name (`pleach.yaml`?) and its schema.
 - Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
-- Benchmark tasks: where they come from and how hidden tests are kept hidden from the agent.
+- Benchmark tasks: how hidden tests are kept hidden from the agent.
 - Maven namespace (`io.github.<user>` vs custom domain).
 - Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
 
