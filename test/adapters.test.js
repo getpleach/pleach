@@ -96,6 +96,32 @@ test('claude-code adapter: refuses to overwrite invalid settings', () => {
   assert.strictEqual(fs.readFileSync(file, 'utf8'), '{ not json');
 });
 
+test('goose adapter: installs git hooks and a project plugin whose Stop hook runs verify', () => {
+  const dir = project();
+  const plugin = path.join(dir, '.agents', 'plugins', 'pleach');
+  const r = install('goose', dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stderr, /do not commit it/);
+  assert.ok(fs.existsSync(path.join(dir, '.git', 'hooks', 'pre-commit')), 'requires null');
+  assert.match(fs.readFileSync(path.join(plugin, 'plugin.json'), 'utf8'), /pleach-managed/);
+  const command = JSON.parse(fs.readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8')).hooks.Stop[0].hooks[0].command;
+  assert.match(command, / stop-hook /);
+
+  const stop = () => spawnSync('sh', ['-c', command], { cwd: dir, input: '{"event":"Stop","session_id":"t"}', encoding: 'utf8' });
+  assert.strictEqual(stop().status, 0);
+  setUnitTests(dir, 1);
+  const failing = stop();
+  assert.strictEqual(failing.status, 2);
+  assert.match(failing.stderr, /unit-tests\s+fail/);
+
+  // Reinstalling replaces its own plugin; a plugin someone else wrote is never overwritten.
+  assert.strictEqual(install('goose', dir).status, 0);
+  fs.writeFileSync(path.join(plugin, 'plugin.json'), '{"name":"pleach"}');
+  const refused = install('goose', dir);
+  assert.notStrictEqual(refused.status, 0);
+  assert.match(refused.stderr, /not installed by Pleach/);
+});
+
 test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconfiguration', () => {
   const dir = project();
   const config = path.join(dir, 'pleach.json');
@@ -160,6 +186,25 @@ test('pinned project: hooks run npx @getpleach/cli@<version>, with no machine-sp
   assert.match(stop.stderr, /unit-tests\s+fail/);
   // The suggested command runs the pinned version too: an agent has no `pleach` on PATH (#55).
   assert.ok(stop.stderr.includes(`Rerun one slot with: npx --yes @getpleach/cli@${version} verify --config`), stop.stderr);
+});
+
+test('pinned project: the goose Stop hook finds pleach.json through $PLUGIN_ROOT, from any directory', () => {
+  const dir = project();
+  pin(dir);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'pin', '--no-verify');
+  assert.strictEqual(install('goose', dir).status, 0);
+  const plugin = path.join(dir, '.agents', 'plugins', 'pleach');
+  const files = ['plugin.json', path.join('hooks', 'hooks.json')].map((f) => fs.readFileSync(path.join(plugin, f), 'utf8'));
+  assert.ok(files.every((t) => !t.includes(ROOT) && !t.includes(dir)), 'no machine-specific paths: the plugin is committed');
+  const command = JSON.parse(files[1]).hooks.Stop[0].hooks[0].command;
+  assert.match(command, new RegExp(`npx --yes @getpleach/cli@${version.replace(/\./g, '\\.')} stop-hook`));
+
+  setUnitTests(dir, 1);
+  const env = { ...fakeNpx(), PLUGIN_ROOT: plugin };
+  const stop = spawnSync('sh', ['-c', command], { cwd: path.parse(dir).root, env, encoding: 'utf8' });
+  assert.strictEqual(stop.status, 2, stop.stderr);
+  assert.match(stop.stderr, /unit-tests\s+fail/);
 });
 
 test('pleach CLI dispatches commands and passes exit codes on', () => {

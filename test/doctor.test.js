@@ -25,6 +25,7 @@ test('doctor: a ready project has nothing to fix, and doctor runs no slot', () =
   assert.match(r.stdout, /ok {2}format {14}native {4}node/);
   assert.match(r.stdout, /ok {2}null {9}instructions, quality-gates/);
   assert.match(r.stdout, /-- {2}claude-code {2}not installed: no agent-loop/);
+  assert.match(r.stdout, /-- {2}goose {8}not installed: no agent-loop \(pleach install goose\)/);
   assert.match(r.stdout, /nothing to fix \(exit 0\)/);
   assert.ok(!fs.existsSync(path.join(dir, '.pleach')), 'doctor must not run slots or write reports');
 });
@@ -64,6 +65,18 @@ test('doctor: hooks installed for another version than the pin need a reinstall'
   assert.match(r.stdout, new RegExp(`!! {2}null {9}installed for pleach 0\\.0\\.1, but pleach\\.json pins ${version.replace(/\./g, '\\.')}: run pleach install null`));
   assert.strictEqual(install(dir).status, 0);
   assert.strictEqual(doctor(dir).status, 0);
+});
+
+test('doctor: shows the goose plugin and flags it when the pin moves', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  const { version } = require('../package.json');
+  config(dir, (c) => (c.pleach = '0.0.1'));
+  const goose = () => spawnSync('node', [path.join(ROOT, 'adapters', 'install.js'), 'goose', dir], { encoding: 'utf8' });
+  assert.strictEqual(goose().status, 0);
+  assert.match(doctor(dir).stdout, /ok {2}goose {8}instructions, agent-loop/);
+  config(dir, (c) => (c.pleach = version));
+  assert.match(doctor(dir).stdout, /!! {2}goose {8}installed for pleach 0\.0\.1, .*run pleach install goose/);
 });
 
 test('doctor: lists the baselines it finds, without counting them as problems', () => {
