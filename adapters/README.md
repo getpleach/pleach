@@ -4,7 +4,7 @@ The agent accelerates, it does not guarantee (`docs/design.md` §7). The `null` 
 
 | Adapter | Installs | Capabilities ([`adapter.json`](null/adapter.json)) |
 |---|---|---|
-| [`null`](null) | git `pre-commit` (`verify --changed-only`) and `pre-push` (`verify`) hooks | instructions (`AGENTS.md`), quality gates |
+| [`null`](null) | git `pre-commit` (`verify --changed-only`) and `pre-push` (`verify`; skipped when the push only deletes refs) hooks | instructions (`AGENTS.md`), quality gates |
 | [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.local.json` | instructions (`AGENTS.md`, read natively), agent loop |
 | [`goose`](goose) | `null`, plus a goose Stop hook: a project plugin in `.agents/plugins/pleach/` | instructions (`AGENTS.md`, read natively), agent loop |
 

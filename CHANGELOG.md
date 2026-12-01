@@ -4,6 +4,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- The `pre-push` hook skips `verify` when the push only deletes refs (e.g. `git push origin --delete <branch>`): no code is pushed. Reinstall the hooks to get it (#52).
 - `goose` adapter: `pleach install goose` writes a project plugin in `.agents/plugins/pleach/` whose `Stop` hook runs `verify --changed-only` and makes goose continue on failure, like the Claude Code hook; `pleach doctor` shows it and flags a stale pin (#56).
 - `pleach stop-hook` is the agent-neutral name of the Stop hook command; `claude-stop-hook` still works (#56).
 - The Stop hook's "rerun one slot" hint names the command the hooks run: `npx --yes @getpleach/cli@<pinned version>` in a pinned project, instead of a bare `pleach` that agents had to guess (one guessed `@latest`) (#55).
