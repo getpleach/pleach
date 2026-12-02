@@ -4,6 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `secrets` slot: gitleaks runs with `bindings/gitleaks.toml`, its default rules plus the new GitHub App installation tokens (`ghs_<app id>_<JWT>`, `GITHUB_TOKEN` in Actions too), which gitleaks 8.30.1 misses. Existing projects: add `--config "$PLEACH_BINDINGS/gitleaks.toml"` to the `secrets` command in `pleach.json`. A project with its own gitleaks config keeps it and copies the rule (#72).
+
 ## 0.1.0-beta.7
 
 Upgrading, after moving the pin to this version:

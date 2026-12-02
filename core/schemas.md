@@ -25,7 +25,7 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
     "static-analysis": { "status": "native", "command": "mvn -q -B checkstyle:check compile", "report": { "format": "sarif" } },
     "architecture-rules": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/architecture-rules/ ArchitectureTest", "report": { "format": "junit-xml", "path": ".pleach/reports/architecture-rules/" } },
     "unit-tests": { "status": "native", "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/unit-tests/ '!ArchitectureTest'", "report": { "format": "junit-xml", "path": ".pleach/reports/unit-tests/" } },
-    "secrets": { "status": "generic", "command": "gitleaks dir src --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
+    "secrets": { "status": "generic", "command": "gitleaks dir src --config \"$PLEACH_BINDINGS/gitleaks.toml\" --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif", "report": { "format": "sarif" } },
     "sast": { "status": "empty" },
     "mutation": { "status": "native", "required": true, "run": "on-demand", "command": "node \"$PLEACH_BINDINGS/java/pit-report.js\" .pleach/reports/mutation.json", "report": { "format": "json" } }
   }

@@ -1,0 +1,11 @@
+# gitleaks config for the secrets slot: the default rules plus what they miss.
+[extend]
+useDefault = true
+
+# GitHub App installation tokens (GITHUB_TOKEN in Actions too) since 2026: ghs_<app id>_<JWT>. gitleaks 8.30.1
+# knows only the old ghs_ + 36 characters. Drop this rule when its default rules find them (#72).
+[[rules]]
+id = "github-app-token-stateless"
+description = "GitHub App installation token (stateless format), which may expose repositories and workflows."
+regex = '''ghs_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}'''
+keywords = ["ghs_"]
