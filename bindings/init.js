@@ -47,7 +47,7 @@ for (const name of LANGUAGE_SLOTS) {
 const scan = fs.existsSync(path.join(project, 'src')) ? 'src' : '.';
 slots.secrets = {
   status: 'generic',
-  command: `gitleaks dir ${scan} --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif`,
+  command: `gitleaks dir ${scan} --config "$PLEACH_BINDINGS/gitleaks.toml" --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif`,
   report: { format: 'sarif' },
 };
 slots.sast = {

@@ -26,7 +26,7 @@
     },
     "secrets": {
       "status": "generic",
-      "command": "gitleaks dir src --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif",
+      "command": "gitleaks dir src --config \"$PLEACH_BINDINGS/gitleaks.toml\" --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif",
       "report": { "format": "sarif" }
     },
     "sast": {
