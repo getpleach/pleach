@@ -156,6 +156,16 @@ Install after the first commit: `verify` needs one, so in a repository with no c
 
 Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json` and the goose hook to `.agents/plugins/pleach/`; commit both. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit the agent hook files). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
 
+### What the checks did
+
+Every `verify` adds a line to `.pleach/reports/history.jsonl` (the last 1000 runs, local to the clone, never sent anywhere): who launched it (`agent` for the Stop hook, `pre-commit`, `pre-push`, `ci` when `CI` is set, otherwise `manual`), the result, and each slot's outcome and time. `pleach stats` sums it up:
+
+```sh
+npx @getpleach/cli@<version> stats                 # add --format json for scripts
+```
+
+It shows how often the Stop hook sent the agent back, which slots fail and how long they take, and the slots that never failed: a check that never fails may be too lax, or not needed. The installed hooks say who launched `verify` (`PLEACH_TRIGGER`); hooks installed by an older version count as `manual` until you run `install` again.
+
 `install` warns if the project has no `AGENTS.md`. Agent instructions are part of the core: add one with the build and test commands and the project's rules.
 
 ## 7. CI

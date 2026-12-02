@@ -52,7 +52,7 @@ function installGitHooks({ project, pin }) {
     const only = hook === 'pre-commit' ? ' --changed-only' : '';
     // git sends pre-push one line per ref; a local sha of all zeros is a deletion, which pushes no code (#52).
     const skipDeletions = hook === 'pre-push' ? 'while read -r _ sha _ _; do case $sha in *[!0]*) pushes=1 ;; esac; done\n[ -n "$pushes" ] || exit 0\n' : '';
-    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by pleach install (null adapter); reinstall to update.\n${skipDeletions}${cd} && exec ${launcher(pin)} verify --config pleach.json${only}\n`);
+    fs.writeFileSync(file, `#!/bin/sh\n# ${MARKER}: installed by pleach install (null adapter); reinstall to update.\n${skipDeletions}${cd} && PLEACH_TRIGGER=${hook} exec ${launcher(pin)} verify --config pleach.json${only}\n`);
     fs.chmodSync(file, 0o755);
     console.log(`installed ${file}`);
   }

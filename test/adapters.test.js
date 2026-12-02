@@ -21,6 +21,10 @@ const setUnitTests = (dir, code) => {
   fs.writeFileSync(file, JSON.stringify(config));
 };
 
+// Who launched each verify, from history.jsonl.
+const triggers = (dir) =>
+  fs.readFileSync(path.join(dir, '.pleach', 'reports', 'history.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l).trigger);
+
 test('null adapter: pre-commit runs verify and blocks a failing commit', () => {
   const dir = project();
   const r = install('null', dir);
@@ -39,6 +43,7 @@ test('null adapter: pre-commit runs verify and blocks a failing commit', () => {
   git(dir, 'add', 'pleach.json');
   assert.notStrictEqual(git(dir, 'commit', '-qm', 'fails').status, 0);
   assert.strictEqual(git(dir, 'log', '--oneline').stdout.trim().split('\n').length, 2, 'failing commit was not created');
+  assert.deepStrictEqual(triggers(dir), ['pre-commit', 'pre-commit'], 'the hook says who launched verify');
 });
 
 test('null adapter: pre-push skips verify when the push only deletes refs', () => {
@@ -149,6 +154,8 @@ test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconf
   assert.match(failing.stderr, /verify failed/);
   assert.match(failing.stderr, /unit-tests\s+fail/);
   assert.ok(failing.stderr.includes(`Rerun one slot with: node "${BIN}" verify --config ${config} --slot <name>`), failing.stderr);
+
+  assert.deepStrictEqual(triggers(dir), ['agent', 'agent']);
 
   fs.writeFileSync(config, '{}');
   assert.strictEqual(stop().status, 1);
