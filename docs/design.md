@@ -14,7 +14,7 @@ Pleach is a personal project. It started from an experiment (Rootology, a small 
 - Registries:
   - npm: org `getpleach`, package `@getpleach/cli@0.0.1` (placeholder). The unscoped name `pleach` is blocked by npm (too similar to `preact`). Org `pleachhq` is kept as a reserve.
   - GitHub: org `getpleach`, repo `getpleach/pleach`.
-  - Maven Central: namespace not claimed yet (`io.github.<user>` via the Central portal, or a custom domain later).
+  - Maven Central: nothing to publish yet (the Java binding ships in the npm package). When there is, the namespace is `io.github.getpleach`.
 - Team: the author plus one upcoming collaborator. Both use Claude Code, but the tool must be **agent-agnostic**.
 - License: MIT ("The Pleach Authors").
 
@@ -244,7 +244,6 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
 
 - Config file format and name (`pleach.yaml`?) and its schema.
 - Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
-- Maven namespace (`io.github.<user>` vs custom domain).
 - Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
 
 ## 16. Suggested next steps
