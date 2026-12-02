@@ -41,7 +41,7 @@ Each slot in a project has exactly one status:
 | `sast` | yes | SARIF | Semgrep | Semgrep | Semgrep |
 | `executable-spec` | optional | JUnit XML | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
 | `mutation` | optional, on demand | JSON (score, survived mutants) | PIT | Stryker | — |
-| `property-tests` | optional | JUnit XML | jqwik | fast-check | — |
+| `property-tests` | optional | JUnit XML | jetCheck | fast-check | — |
 | `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
 | `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
 

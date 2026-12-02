@@ -119,11 +119,12 @@ Slot status values: `native` (language binding), `generic` (language-agnostic to
 | sast | yes | Semgrep | Semgrep | Semgrep |
 | executable-spec | optional | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
 | mutation | optional | PIT | Stryker | — |
-| property-tests | optional | jqwik | fast-check | — |
+| property-tests | optional | jetCheck | fast-check | — |
 | runtime-verification | optional | integration tests | Playwright (screenshots, traces, a11y) | — |
 | visual | binding-specific | — | Playwright visual comparisons | — |
 
 Notes:
+- Property tests in Java: jetCheck, not jqwik. Since 1.10 jqwik asks that AI agents do not use it, and prints a line telling them to ignore its results (#69).
 - Some slots exist only in some bindings (e.g. `visual`). The abstraction must allow binding-specific slots rather than forcing empty ones elsewhere.
 - Develop **two bindings from the start** (Java and React): an abstraction designed from a single implementation is usually that implementation in disguise.
 
