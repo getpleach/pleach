@@ -80,9 +80,21 @@ Rules `verify` guarantees (not expressible in the schema):
 - `pass` only if every required slot has `outcome: pass`. A required slot with `not-run` because it is `prose-only`/`empty` counts as a failure.
 - A slot's `outcome` comes from its exit code (`0` pass, `1` fail, `2` or anything else error).
 - `context` is optional: a run triggered by a git hook with no agent is still a complete run.
+- `verify` writes `context.trigger`: `PLEACH_TRIGGER` when set (one of the schema's values; anything else is exit `2`), `ci` when `CI` is set and not `false`, otherwise `manual`. The installed hooks set `pre-commit`, `pre-push` and `agent`. The other `context` fields are not written yet.
+
+## `history.jsonl`
+
+`verify` appends one line per run to `<reportsDir>/history.jsonl` and keeps the most recent 1000; `pleach stats` reads it. Local to the clone (inside `reportsDir`, which git ignores), never sent anywhere. A line is a summary of `run.json`, not a copy:
+
+```json
+{"id":"6f1c2e0a-…","startedAt":"2026-11-29T10:00:00Z","durationMs":72000,"trigger":"agent","version":"0.1.0","commit":"838ea3a…","dirty":true,"changedOnly":true,"outcome":"fail","slots":{"format":["pass",1200],"unit-tests":["fail",41000]}}
+```
+
+- `slots` maps each slot that ran (not `not-run`) to `[outcome, durationMs]`.
+- `changedOnly` and `only` (the slots named with `--slot`) appear only when used.
+- A run that stops on a misconfiguration before its slots run (exit `2` from the config checks) writes no line. Failing to write the history is a warning: it never changes `verify`'s result.
 
 ## Open questions
 
 - Benchmark metrics from `docs/design.md` §12 (iterations, tokens, human interventions, later reverts) describe an agent *task*, not a `verify` run. Proposal: a separate benchmark record that references one or more `run.json` by `id`, rather than growing this schema.
 - Where the decision layer records its proposal and the human decision (shadow mode).
-- Whether `run.json` history is kept (e.g. `.pleach/runs/<id>.json`) or only the latest.

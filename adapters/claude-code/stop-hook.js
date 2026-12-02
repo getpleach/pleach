@@ -12,7 +12,11 @@ const path = require('node:path');
 
 const verify = path.join(__dirname, '..', '..', 'core', 'verify.js');
 const config = process.argv[2];
-const run = spawnSync(process.execPath, [verify, '--config', config, '--changed-only'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const run = spawnSync(process.execPath, [verify, '--config', config, '--changed-only'], {
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+  env: { ...process.env, PLEACH_TRIGGER: 'agent' }, // recorded in run.json and history.jsonl
+});
 if (run.status === 0) process.exit(0);
 
 // Suggest the command the hooks themselves run: in a pinned project there is no `pleach` on PATH (#55).

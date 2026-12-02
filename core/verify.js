@@ -14,6 +14,10 @@ const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
 const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
 const EXIT = { pass: 0, fail: 1, error: 2 };
 const RUNS = ['always', 'on-demand'];
+// Who launched verify (run.json context.trigger): installed hooks set PLEACH_TRIGGER, CI sets CI.
+const TRIGGERS = ['agent', 'pre-commit', 'pre-push', 'ci', 'manual', 'benchmark'];
+// history.jsonl keeps one line per run, the most recent HISTORY_MAX.
+const HISTORY_MAX = 1000;
 // SARIF files may also end in .sarif.json (SARIF 2.1.0 §3.2); PMD's SARIF renderer writes that.
 const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
@@ -155,6 +159,43 @@ function printText(run) {
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
 
+function trigger(env) {
+  if (env.PLEACH_TRIGGER) {
+    if (!TRIGGERS.includes(env.PLEACH_TRIGGER)) throw new ConfigError(`PLEACH_TRIGGER must be one of ${TRIGGERS.join(', ')}`);
+    return env.PLEACH_TRIGGER;
+  }
+  return env.CI && env.CI !== 'false' ? 'ci' : 'manual';
+}
+
+// One line per run, for pleach stats: what ran, who launched it, how it went, how long it took.
+function historyLine(run) {
+  const ran = run.slots.filter((s) => s.outcome !== 'not-run');
+  return {
+    id: run.id,
+    startedAt: run.startedAt,
+    durationMs: Date.parse(run.finishedAt) - Date.parse(run.startedAt),
+    trigger: run.context.trigger,
+    version: run.tool.version,
+    commit: run.git.commit,
+    dirty: run.git.dirty,
+    ...(run.options.changedOnly && { changedOnly: true }),
+    ...(run.options.slots && { only: run.options.slots }), // verify --slot
+    outcome: run.result.outcome,
+    slots: Object.fromEntries(ran.map((s) => [s.name, [s.outcome, s.durationMs]])),
+  };
+}
+
+function appendHistory(file, line) {
+  // The history is a record, not a gate: failing to write it must not change verify's result.
+  try {
+    fs.appendFileSync(file, JSON.stringify(line) + '\n');
+    const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+    if (lines.length > HISTORY_MAX) fs.writeFileSync(file, lines.slice(-HISTORY_MAX).join('\n') + '\n');
+  } catch (e) {
+    console.error(`verify: warning: could not write ${file}: ${e.message}`);
+  }
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const configFile = path.resolve(opts.config);
@@ -164,6 +205,7 @@ function main() {
   if (unknown.length) throw new ConfigError(`unknown slot: ${unknown.join(', ')}`);
 
   const reportsDir = config.reportsDir ?? '.pleach/reports';
+  const context = { trigger: trigger(process.env) };
   const startedAt = new Date().toISOString();
   const git = gitInfo(root); // before running slots, so dirty reflects the code under test
   fs.mkdirSync(path.resolve(root, reportsDir), { recursive: true });
@@ -205,17 +247,19 @@ function main() {
     tool: { name: 'pleach-verify', version },
     git,
     options: { ...(opts.slots.length && { slots: opts.slots }), ...(opts.changedOnly && { changedOnly: true }) },
+    context,
     slots,
     result: { outcome, exitCode: EXIT[outcome] },
   };
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
+  appendHistory(path.resolve(root, reportsDir, 'history.jsonl'), historyLine(run));
   if (opts.format === 'json') console.log(JSON.stringify(run, null, 2));
   else printText(run);
   return run.result.exitCode;
 }
 
 // pleach doctor reuses the config and report-directory checks.
-module.exports = { CORE, ConfigError, loadConfig, checkReportDir, gitInfo };
+module.exports = { CORE, ConfigError, loadConfig, checkReportDir, gitInfo, HISTORY_MAX };
 
 if (require.main === module) {
   try {
