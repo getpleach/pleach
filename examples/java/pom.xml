@@ -113,6 +113,16 @@
           <format>net.sourceforge.pmd.renderers.SarifRenderer</format>
           <targetDirectory>${project.basedir}/.pleach/reports/static-analysis</targetDirectory>
         </configuration>
+        <executions>
+          <!-- Duplicated code (CPD), run as pmd:cpd-check@cpd: CPD has no SARIF renderer, so it writes cpd.xml
+               and bindings/java/cpd-report.js turns it into SARIF. -->
+          <execution>
+            <id>cpd</id>
+            <configuration>
+              <format>xml</format>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.pitest</groupId>

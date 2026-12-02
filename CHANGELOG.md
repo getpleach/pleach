@@ -4,6 +4,10 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- Java binding: duplicated code with PMD's CPD. `bindings/java/cpd-report.js` runs `pmd:cpd-check@cpd` and turns `cpd.xml` into `cpd.sarif` (CPD has no SARIF renderer), one result per duplication; exit `1` on a duplication, `2` when CPD wrote no report. With a `maven-pmd-plugin` execution `cpd` in the pom, `pleach init` adds it to `static-analysis`. `examples/java` uses it (#61).
+- Samples: a rule against dependency cycles between top-level packages (ArchUnit `beFreeOfCycles` in `examples/java`, dependency-cruiser `circular` in `examples/react`) (#61).
+- Docs: [`docs/principles.md`](docs/principles.md), which design principles become checks in each binding, which can only be approximated, and which stay in `AGENTS.md` and review (#61).
+
 ## 0.1.0-beta.6
 
 Upgrading, after moving the pin to this version:

@@ -9,7 +9,7 @@
     },
     "static-analysis": {
       "status": "native",
-      "command": "mvn -q -B checkstyle:check compile pmd:check",
+      "command": "mvn -q -B checkstyle:check compile pmd:check && node \"$PLEACH_BINDINGS/java/cpd-report.js\" .pleach/reports/static-analysis/",
       "report": { "format": "sarif", "path": ".pleach/reports/static-analysis/" }
     },
     "architecture-rules": {

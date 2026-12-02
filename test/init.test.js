@@ -132,6 +132,13 @@ test('init on Maven with PMD: static-analysis reads a SARIF directory; hints for
     command: 'mvn -q -B checkstyle:check compile pmd:check',
     report: { format: 'sarif', path: '.pleach/reports/static-analysis/' },
   });
+  // A PMD execution "cpd" adds duplicated code, converted to SARIF by cpd-report.js.
+  pom('<format>net.sourceforge.pmd.renderers.SarifRenderer</format><executions><execution><id>cpd</id></execution></executions>');
+  run();
+  assert.strictEqual(
+    read(dir).slots['static-analysis'].command,
+    'mvn -q -B checkstyle:check compile pmd:check && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/',
+  );
 });
 
 test('init on Maven with PIT: an on-demand mutation slot, with a hint when PIT writes no flat XML', () => {
