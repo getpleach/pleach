@@ -4,6 +4,13 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.1.0-beta.7
+
+Upgrading, after moving the pin to this version:
+
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in, and they now tell `verify` who launched it (#62). `pleach doctor` flags hooks still on the old version.
+2. Optional, Java projects: to check duplicated code, add the `cpd` execution of `maven-pmd-plugin` as in `examples/java`, then regenerate `pleach.json` with `pleach init` or change `static-analysis` by hand (#61).
+
 - `verify` records who launched it in `run.json` (`context.trigger`): `PLEACH_TRIGGER` when set (the installed hooks set `pre-commit`, `pre-push` or `agent`), `ci` when `CI` is set, otherwise `manual`. An unknown `PLEACH_TRIGGER` is exit `2`. Reinstall the hooks to get it (#62).
 - `verify` appends one line per run to `<reportsDir>/history.jsonl` (the last 1000 runs): trigger, result, version, commit, and each slot's outcome and duration. Local only; a write error is a warning, never a different result (#62).
 - `pleach stats [--config pleach.json] [--format text|json]`: runs by trigger and by slot, Stop hook blocks (an `agent` run that failed), slots that never failed (#62).
