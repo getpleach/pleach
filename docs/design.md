@@ -198,13 +198,20 @@ Start with a **rule-based policy**; add a model (e.g. Jev) only for the grey zon
 No qualitative or subjective evaluation as a primary signal.
 
 1. **Per task:** `verify` + hidden acceptance tests.
-2. **Framework benchmark:** a fixed suite of tasks, each with a spec and hidden tests, run across configurations (core only, core + Gherkin, ...), agents, models and adapters. Multiple runs per task (agents are non-deterministic). Tasks are replayed from the pilot's history: the parent commit is the starting point, the commit message is the spec, the tests that commit added are the hidden tests. Metrics in a JSON run log:
-   - pass rate on hidden tests;
+2. **Framework benchmark:** a fixed suite of tasks, each with a spec and hidden tests, run across configurations (no Pleach, core only, core + Gherkin, ...), agents, models and adapters. Multiple runs per task (agents are non-deterministic). Tasks are replayed from the pilot's history: the parent commit is the starting point, the commit message plus the interface it changes is the spec, the tests that commit added are the hidden tests. Metrics in a JSON run log:
+   - pass rate on hidden tests, with hidden tests that check a rule the spec does not state scored apart;
    - mutation score;
    - gate violations;
    - iterations and tokens;
+   - Stop hook blocks (from Pleach's own record, not the agent's log);
    - human interventions;
    - later reverts.
+
+   Learned from the first runs on the pilot (one model, three tasks):
+   - **Hidden tests stay hidden only in a sandbox.** Rebuilding the workspace without history (`git archive` of the parent commit) is not enough: an agent on the host that cannot find its instructions searches parent directories and reads the hidden tests, or the pilot's clone with the solution. The agent runs in a container that mounts only the workspace and the spec; scoring runs outside, after it stops. The model API key is in the agent's environment, so the runner removes it from the logs.
+   - **The spec states the interface.** A commit message names no JSON fields or signatures, and hidden tests that call them fail every other naming. Through HTTP the hidden tests are black-box (the whole app, no class names); for domain code the spec gives the public API.
+   - **A detailed spec hands over the tests.** Listing every case the hidden tests check makes every configuration pass. The commit message plus the interface is closer to the original request, and that is where configurations can differ: the agent has to find the rules the request implies.
+   - **Removing `AGENTS.md` and the hooks does not remove the gates.** Tools configured in the build (formatter, linters, coverage, mutation) stay, and a diligent agent finds and runs them. "No Pleach" also needs a build without the gates.
 3. **Prose as code:** any change to `AGENTS.md`, skills or adapters reruns the benchmark; a regression blocks the change.
 
 LLM-as-judge: secondary signal only, with a rubric, calibrated against human labels. Decision-layer agreement in shadow mode is also an eval metric.
@@ -237,7 +244,6 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
 
 - Config file format and name (`pleach.yaml`?) and its schema.
 - Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
-- Benchmark tasks: how hidden tests are kept hidden from the agent.
 - Maven namespace (`io.github.<user>` vs custom domain).
 - Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
 
