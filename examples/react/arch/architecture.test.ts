@@ -1,6 +1,6 @@
 import { cruise } from "dependency-cruiser";
 
-test("domain does not depend on app", async () => {
+test("domain does not depend on app; no dependency cycles", async () => {
   const result = await cruise(["src"], {
     validate: true,
     doNotFollow: { path: "node_modules" },
@@ -12,6 +12,12 @@ test("domain does not depend on app", async () => {
           severity: "error",
           from: { path: "^src/domain" },
           to: { path: "^src/app" },
+        },
+        {
+          name: "no-circular",
+          severity: "error",
+          from: {},
+          to: { circular: true },
         },
       ],
     },

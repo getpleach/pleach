@@ -49,7 +49,7 @@ node_modules/    # npm
 
 ## 4. Fill the empty slots
 
-`verify` fails until every core slot runs: an `empty` slot is a gap, not a pass. Add the tools from the hints, then delete `pleach.json` and run `init` again. The [samples](../examples) are a complete setup to copy from.
+`verify` fails until every core slot runs: an `empty` slot is a gap, not a pass. Add the tools from the hints, then delete `pleach.json` and run `init` again. The [samples](../examples) are a complete setup to copy from. Which principle each check covers (layering, cycles, duplication, size, test strength): [Principles as checks](principles.md).
 
 ### Java (Maven)
 
@@ -58,13 +58,13 @@ From [`examples/java`](../examples/java):
 | Slot | Copy |
 |---|---|
 | `format` | `spotless-maven-plugin` with `<googleJavaFormat/>` (`pom.xml`) |
-| `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror`; `maven-pmd-plugin` with `pmd.xml` (size and complexity limits). Checkstyle's `outputFile` and PMD's `targetDirectory` both in `.pleach/reports/static-analysis/` (`pom.xml`) |
+| `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror`; `maven-pmd-plugin` with `pmd.xml` (size and complexity limits), and an execution `cpd` with `<format>xml</format>` for duplicated code. Checkstyle's `outputFile` and PMD's `targetDirectory` both in `.pleach/reports/static-analysis/` (`pom.xml`) |
 | `architecture-rules` | `archunit-junit5` (test scope) and a test class that imports `com.tngtech.archunit` |
 | `unit-tests` | any other `*Test.java` class (JUnit) |
 
 Error Prone also needs **`.mvn/jvm.config`** (the `--add-exports`/`--add-opens` lines in the sample). Without it the build fails with `An unknown compilation problem occurred`; `init` warns when it is missing.
 
-PMD has two traps, both flagged by `init` and `doctor`: override `pmd-core` together with `pmd-java` (same version), and write `<format>net.sourceforge.pmd.renderers.SarifRenderer</format>`, since plain `sarif` is not found. Its report is `pmd.sarif.json`, which `verify` counts as SARIF.
+PMD has two traps, both flagged by `init` and `doctor`: override `pmd-core` together with `pmd-java` (same version), and write `<format>net.sourceforge.pmd.renderers.SarifRenderer</format>`, since plain `sarif` is not found. Its report is `pmd.sarif.json`, which `verify` counts as SARIF. CPD (duplicated code) has no SARIF renderer and PMD's `<format>` applies to it too, so it runs as its own execution `cpd` writing `cpd.xml`; with that execution in the pom, `init` adds `bindings/java/cpd-report.js` to the slot, which runs it and writes `cpd.sarif`.
 
 `init` puts the ArchUnit classes it finds in the `architecture-rules` command by name; `unit-tests` runs every other class. If you add an ArchUnit class later, add it to both commands in `pleach.json`.
 

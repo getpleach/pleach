@@ -49,8 +49,10 @@ function slots(dir) {
       : has('pmd-java') && !has('pmd-core')
         ? 'override pmd-core with the same version as pmd-java (otherwise NoSuchMethodError)'
         : undefined;
+  // Duplicated code: CPD has no SARIF renderer, so cpd-report.js runs it (execution "cpd") and converts its XML.
+  const cpd = pmd && pom.includes('<id>cpd</id>') ? ' && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/' : '';
   const staticAnalysis = pmd
-    ? { status: 'native', command: 'mvn -q -B checkstyle:check compile pmd:check', report: { format: 'sarif', path: '.pleach/reports/static-analysis/' } }
+    ? { status: 'native', command: `mvn -q -B checkstyle:check compile pmd:check${cpd}`, report: { format: 'sarif', path: '.pleach/reports/static-analysis/' } }
     : { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } };
   const staticHints = [errorProneHint, pmdHint].filter(Boolean).join('; ') || undefined;
   return {
@@ -60,7 +62,7 @@ function slots(dir) {
     'static-analysis':
       has('maven-checkstyle-plugin') && /<outputFileFormat>\s*sarif\s*</.test(pom)
         ? { slot: staticAnalysis, hint: staticHints }
-        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror, and PMD for size and complexity, are recommended; see examples/java)' },
+        : { hint: 'add maven-checkstyle-plugin with SARIF output to .pleach/reports/static-analysis.sarif (Error Prone with -Werror, PMD for size and complexity, and CPD for duplicated code are recommended; see examples/java)' },
     // ArchUnit tests are found by import; init lists the ones it sees; add later ones to -Dtest by hand.
     'architecture-rules':
       has('archunit-junit5') && arch.length
