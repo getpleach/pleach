@@ -81,6 +81,8 @@ From [`examples/react`](../examples/react):
 
 The sample's architecture test uses Vitest globals: copy **`vitest.config.ts`** too (`globals: true`; `environment: "jsdom"` only if you test components).
 
+The sample's `package.json` has `"type": "module"`. In a project without it (CommonJS, e.g. Expo), name the two files `eslint.config.mjs` and `vitest.config.mts`, and add `**/*.mts` to `include` in `tsconfig.json`, or `tsc` stops checking the Vitest config.
+
 ## 5. `pleach doctor`, then `pleach verify`
 
 ```sh
