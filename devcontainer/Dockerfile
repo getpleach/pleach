@@ -31,6 +31,16 @@ RUN case "$TARGETARCH" in \
  && echo "$sum  /tmp/gitleaks.tgz" | sha256sum -c - \
  && tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks && rm /tmp/gitleaks.tgz
 
+# OSV-Scanner 2.7.1 (dependencies slot)
+RUN case "$TARGETARCH" in \
+      amd64) sum=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 ;; \
+      arm64) sum=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81 ;; \
+      *) echo "unsupported arch $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSLo /usr/local/bin/osv-scanner "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_${TARGETARCH}" \
+ && echo "$sum  /usr/local/bin/osv-scanner" | sha256sum -c - \
+ && chmod 755 /usr/local/bin/osv-scanner
+
 # Semgrep 1.187.0 (sast slot). shortcut: its Python dependencies are not hash-pinned; add a
 # requirements file with --require-hashes if the image becomes a release artifact.
 RUN python3 -m venv /opt/semgrep && /opt/semgrep/bin/pip install --no-cache-dir semgrep==1.187.0 \
