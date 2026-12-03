@@ -96,7 +96,7 @@ npx @getpleach/cli@<version> doctor
 npx @getpleach/cli@<version> verify
 ```
 
-One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Under a failed slot come its first 10 findings (file, line, rule, message). A warning lists the test files deleted on the branch: check that each deletion is meant (in CI it needs the git history: `fetch-depth: 0` with `actions/checkout`). Tool output is printed above the summary.
+One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Under a failed slot come its first 10 findings (file, line, rule, message). Two warnings, which never change the result, list the test files deleted and the direct dependencies added on the branch: check that each deletion is meant, and that each new package is real and wanted (agents can invent names). In CI they need the git history (`fetch-depth: 0` with `actions/checkout`); GitHub Actions shows them as annotations. Tool output is printed above the summary.
 
 `.pleach/reports/run.json` tells you *which* slot failed; the slot's report tells you *why*:
 

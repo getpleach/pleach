@@ -25,6 +25,8 @@ const FINDINGS_MAX = 10;
 const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
 const BINDINGS = path.join(__dirname, '..', 'bindings');
+// How each binding declares dependencies.
+const DEPENDENCIES = { java: require('../bindings/java/dependencies'), react: require('../bindings/react/dependencies') };
 
 class ConfigError extends Error {}
 
@@ -135,11 +137,35 @@ function branchBase(root) {
 // Test files deleted since the branch's base, committed or not. The tests that are left still pass, so no slot
 // notices (#77). A warning: deleting a test can be right, and whoever reviews decides.
 const TEST_FILE = /(^|\/)(src\/test|__tests__)\/|\.(test|spec)\.[^/.]+$/;
-function deletedTests(root) {
-  const base = branchBase(root);
+function deletedTests(root, base) {
   // -M: a moved test is not a deleted one (once git knows the new file).
   const r = spawnSync('git', ['diff', '-z', '--name-only', '--relative', '--diff-filter=D', '-M', base], { cwd: root, encoding: 'utf8' });
   return { base, files: (r.stdout ?? '').split('\0').filter((f) => TEST_FILE.test(f)) };
+}
+
+// Direct dependencies that no manifest of the project had at the branch's base (#84). A warning: a new dependency is
+// a human decision. Names, not versions; all manifests together, so a dependency moved between modules is not new.
+function newDependencies(root, base, bindings = []) {
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: Infinity }).stdout ?? '';
+  const packages = [];
+  for (const { MANIFEST, dependencies } of Object.keys(DEPENDENCIES).filter((b) => bindings.includes(b)).map((b) => DEPENDENCIES[b])) {
+    const manifests = (list) => [...new Set(list.split('\0'))].filter((f) => path.posix.basename(f) === MANIFEST && !/(^|\/)node_modules\//.test(f));
+    const read = (file, text) => {
+      try {
+        return dependencies(text());
+      } catch (e) {
+        console.error(`verify: warning: cannot read the dependencies in ${file}: ${e.message}`);
+        return [];
+      }
+    };
+    const before = new Set(manifests(git('ls-tree', '-r', '-z', '--name-only', base)).flatMap((f) => read(`${base.slice(0, 7)}:${f}`, () => git('show', `${base}:./${f}`))));
+    for (const manifest of manifests(git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).sort()) {
+      const file = path.join(root, manifest);
+      if (!fs.existsSync(file)) continue; // deleted, not committed yet
+      for (const name of new Set(read(manifest, () => fs.readFileSync(file, 'utf8')))) if (!before.has(name)) packages.push({ manifest, name });
+    }
+  }
+  return { base, packages };
 }
 
 const isRequired = (name, slot) => CORE.includes(name) || slot.required === true;
@@ -186,6 +212,14 @@ function printFindings({ report }, root) {
   if (found.length > FINDINGS_MAX) console.log(`  ... ${found.length - FINDINGS_MAX} more in ${report.path}`);
 }
 
+// On GitHub Actions, as an annotation: nobody opens the log of a green run.
+// File and package names come from the branch: no control characters, so that they cannot start a line of their own.
+function printWarning(title, items) {
+  const lines = [`${title}:`, ...items.map((i) => `  ${i.replace(/\p{Cc}/gu, '?')}`)];
+  if (process.env.GITHUB_ACTIONS === 'true') console.log(`\n::warning title=pleach verify::${lines.join('\n').replace(/%/g, '%25').replace(/\n/g, '%0A')}`);
+  else console.log(`\nwarning: ${lines.join('\n')}`);
+}
+
 function printText(run, root) {
   for (const s of run.slots) {
     const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.changedOnly ?? s.status})` : `${s.outcome}${s.changedOnly ? ' (changed files)' : ''}`;
@@ -193,8 +227,9 @@ function printText(run, root) {
     console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
     if (s.outcome === 'fail') printFindings(s, root);
   }
-  const { base, files } = run.deletedTests;
-  if (files.length) console.log(`\nwarning: test files deleted since ${base.slice(0, 7)}:\n${files.map((f) => `  ${f}`).join('\n')}`);
+  const { deletedTests: { base, files }, newDependencies: { packages } } = run;
+  if (files.length) printWarning(`test files deleted since ${base.slice(0, 7)}`, files);
+  if (packages.length) printWarning(`new dependencies since ${base.slice(0, 7)} (a human decides on each)`, packages.map((p) => `${p.manifest}  ${p.name}`));
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
 
@@ -278,6 +313,7 @@ function main() {
   const outcome = required.some((s) => s.outcome === 'error') ? 'error'
     : required.every((s) => s.outcome === 'pass') ? 'pass' : 'fail';
 
+  const base = branchBase(root);
   const run = {
     version: 1,
     id: randomUUID(),
@@ -288,7 +324,8 @@ function main() {
     options: { ...(opts.slots.length && { slots: opts.slots }), ...(opts.changedOnly && { changedOnly: true }) },
     context,
     slots,
-    deletedTests: deletedTests(root),
+    deletedTests: deletedTests(root, base),
+    newDependencies: newDependencies(root, base, config.bindings),
     result: { outcome, exitCode: EXIT[outcome] },
   };
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
