@@ -71,6 +71,7 @@ Written to `<reportsDir>/run.json` **(proposed)** at the end of every `verify` r
     { "name": "sast", "status": "empty", "required": true, "outcome": "not-run" }
   ],
   "deletedTests": { "base": "17394a0", "files": [] },
+  "newDependencies": { "base": "17394a0", "packages": [{ "manifest": "package.json", "name": "left-pad" }] },
   "result": { "outcome": "fail", "exitCode": 1 }
 }
 ```
@@ -81,6 +82,8 @@ Rules `verify` guarantees (not expressible in the schema):
 - `pass` only if every required slot has `outcome: pass`. A required slot with `not-run` because it is `prose-only`/`empty` counts as a failure.
 - A slot's `outcome` comes from its exit code (`0` pass, `1` fail, `2` or anything else error).
 - `deletedTests` lists the test files (`src/test/`, `__tests__/`, `*.test.*`, `*.spec.*`) deleted since `base`, committed or not. It is a warning and never changes the result. `base` is where the branch left `origin/$GITHUB_BASE_REF`, `origin/HEAD`, `origin/main` or `origin/master` (the first one found), otherwise `HEAD`: then only uncommitted deletions show. In CI, fetch the history (`fetch-depth: 0` with `actions/checkout`). A test moved without `git add` counts as deleted.
+- `newDependencies` lists the direct dependencies added since the same `base`, committed or not, for the project's `bindings`. It is a warning and never changes the result. Java: every `groupId:artifactId` in a `pom.xml` (dependencies, plugins, parent, annotation processors), without resolving properties. React: the dependency fields of `package.json`; one that moves from the registry to git, a URL, a path or an alias is new. Version changes, lockfiles, transitive dependencies, npm `overrides` and Maven `<repository>` entries are not looked at.
+- In the text output on GitHub Actions (`GITHUB_ACTIONS=true`), both warnings are `::warning::` annotations, shown on the run's page.
 - `context` is optional: a run triggered by a git hook with no agent is still a complete run.
 - `verify` writes `context.trigger`: `PLEACH_TRIGGER` when set (one of the schema's values; anything else is exit `2`), `ci` when `CI` is set and not `false`, otherwise `manual`. The installed hooks set `pre-commit`, `pre-push` and `agent`. The other `context` fields are not written yet.
 

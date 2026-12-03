@@ -20,7 +20,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach init`, `pl
 - `core/findings.js` — reads a failed slot's report, for the findings `verify` prints.
 - `core/doctor.js` — `pleach doctor`: reads the project setup, runs no slot, writes nothing.
 - `core/stats.js` — `pleach stats`: summarises `history.jsonl`, the one-line-per-run record `verify` keeps.
-- `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, and each binding's `init.js` (which tools fill which slot).
+- `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, each binding's `init.js` (which tools fill which slot) and `dependencies.js` (the dependencies a manifest declares).
 - `bindings/init.js` — `pleach init`: writes a starting `pleach.json`, never other project files.
 - `adapters/` — `null` (git hooks), `claude-code` and `goose` (Stop hooks) adapters, installed with `pleach install` (see `adapters/README.md`).
 - `examples/java/`, `examples/react/` — tiny sample projects filling all core slots (see `examples/README.md`).

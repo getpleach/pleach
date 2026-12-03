@@ -219,7 +219,7 @@ test('warns about deleted test files, committed or not, without changing the res
   git('add', '.');
   git('commit', '-qm', 'tests');
   const base = git('rev-parse', 'HEAD');
-  const env = { ...process.env, GITHUB_BASE_REF: '' }; // set in this repo's own CI
+  const env = { ...process.env, GITHUB_BASE_REF: '', GITHUB_ACTIONS: '' }; // set in this repo's own CI
   const run = () => {
     const r = spawnSync('node', [VERIFY], { cwd: dir, encoding: 'utf8', env });
     return { ...r, deleted: JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/run.json'), 'utf8')).deletedTests };
@@ -239,4 +239,47 @@ test('warns about deleted test files, committed or not, without changing the res
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(r.deleted, { base, files: ['src/a.test.ts', 'src/test/java/ATest.java'] });
   assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);
+});
+
+test('warns about new direct dependencies without changing the result (#84)', () => {
+  const dir = project();
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  const write = (file, content) => {
+    fs.mkdirSync(path.join(dir, path.dirname(file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), typeof content === 'string' ? content : JSON.stringify(content));
+  };
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'));
+  write('pleach.json', { ...config, bindings: ['java', 'react'] });
+  const dep = (g, a) => `<dependency><groupId>${g}</groupId><artifactId>${a}</artifactId><version>1</version></dependency>`;
+  write('pom.xml', `<project><dependencies>${dep('g', 'old')}</dependencies></project>`);
+  write('package.json', { dependencies: { react: '1.0.0', swapped: '^1.0.0' }, devDependencies: { moved: '1' } });
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  const base = git('rev-parse', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/main', base);
+  const run = (extra = {}) => {
+    const r = spawnSync('node', [VERIFY], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_BASE_REF: '', GITHUB_ACTIONS: '', ...extra } });
+    return { ...r, added: JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/run.json'), 'utf8')).newDependencies };
+  };
+  assert.deepStrictEqual(run().added, { base, packages: [] });
+
+  write('package.json', { dependencies: { react: '2.0.0', swapped: 'npm:other@1.0.0', 'left-padd%\n::error::x': '1' } });
+  write('web/package.json', { dependencies: { moved: '2' } });
+  git('add', '.');
+  git('commit', '-qm', 'committed');
+  write('pom.xml', `<project><artifactId>app</artifactId><dependencies>${dep('g', 'old')}${dep('g', 'new')}</dependencies></project>`);
+  const r = run();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(r.added.packages, [
+    { manifest: 'pom.xml', name: 'g:new' },
+    { manifest: 'package.json', name: 'swapped (npm:other)' },
+    { manifest: 'package.json', name: 'left-padd%\n::error::x' },
+  ]);
+  assert.match(r.stdout, /warning: new dependencies since [0-9a-f]{7} \(a human decides on each\):\n {2}pom\.xml {2}g:new\n/);
+  assert.match(run({ GITHUB_ACTIONS: 'true' }).stdout, /^::warning title=pleach verify::new dependencies .*%0A {2}pom\.xml {2}g:new%0A.*left-padd%25\?::error::x$/m);
+
+  write('web/package.json', '{ broken');
+  const broken = run();
+  assert.strictEqual(broken.status, 0);
+  assert.match(broken.stderr, /cannot read the dependencies in web\/package\.json/);
 });
