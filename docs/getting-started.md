@@ -127,6 +127,18 @@ Java: add `pitest-maven` with `pitest-junit5-plugin` to the pom, as in [`example
 
 React/TypeScript: add `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, and a `stryker.config.json` as in [`examples/react`](../examples/react) with `"reporters": ["json", ...]`, a `jsonReporter.fileName` (the sample uses `.pleach/stryker/mutation.json`, already ignored by git) and `thresholds.break`, which decides pass or fail. Same report as Java.
 
+### Known vulnerabilities in dependencies (optional)
+
+[OSV-Scanner](https://google.github.io/osv-scanner/) compares the dependencies in `pom.xml` and the npm lockfile, transitive ones too, with the advisories on osv.dev, malicious packages included. The `dependencies` slot is `on-demand`: a new advisory changes its result with no code change, so it should not block a commit.
+
+```sh
+npx @getpleach/cli@<version> verify --slot dependencies
+```
+
+Install `osv-scanner` (2.7.1 tested) and add an `osv-scanner.toml` at the project root, which may be empty: `init` then adds the slot. In an existing `pleach.json`, copy it from [`examples/java`](../examples/java/pleach.json). **The scan sends the names and versions of your dependencies to osv.dev, and uses deps.dev for Maven**: for a private project, decide whether that is acceptable.
+
+An advisory that does not matter, or has no fix yet, goes in `osv-scanner.toml` with its id, a reason and an end date (`ignoreUntil`), as in [`examples/react`](../examples/react/osv-scanner.toml). A scanner does not know a malicious package published yesterday: for that, see the warning about new dependencies above.
+
 ### Existing projects: freeze today's violations
 
 On a project with years of history, `verify` fails on the first run because of violations that are already there. Do not turn the rules off: record today's violations once in a **baseline**, so `verify` fails only on new ones, and fix the old ones a hotspot at a time. Pleach uses each tool's own baseline; the slot commands do not change.

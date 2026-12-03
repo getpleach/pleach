@@ -11,7 +11,7 @@ Two tiny projects, one per binding, that fill all six core slots with real tools
 | `secrets` | gitleaks | gitleaks |
 | `sast` | Semgrep `p/default` | Semgrep `p/default` |
 
-Both also fill the optional `mutation` slot, `java/` with PIT and `react/` with Stryker. It is `on-demand`, so plain `verify` skips it: run it with `verify --slot mutation`.
+Both also fill the optional `mutation` slot, `java/` with PIT and `react/` with Stryker. It is `on-demand`, so plain `verify` skips it: run it with `verify --slot mutation`. The `dependencies` slot (known vulnerabilities, OSV-Scanner) is on demand too: it needs `osv-scanner` on PATH and the network; run it with `verify --slot dependencies`.
 
 Helpers that turn a tool's output into the slot report live in [`bindings/`](../bindings); slot commands reach them through `$PLEACH_BINDINGS`, which `verify` sets to the running Pleach's copy.
 

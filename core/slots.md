@@ -41,6 +41,7 @@ Each slot in a project has exactly one status:
 | `sast` | yes | SARIF | Semgrep | Semgrep | Semgrep |
 | `executable-spec` | optional | JUnit XML | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
 | `mutation` | optional, on demand | JSON (score, survived mutants) | PIT | Stryker | — |
+| `dependencies` | optional, on demand | SARIF | OSV-Scanner | OSV-Scanner | OSV-Scanner |
 | `property-tests` | optional | JUnit XML | jetCheck | fast-check | — |
 | `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
 | `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
@@ -58,7 +59,7 @@ Some slots exist only in some bindings (e.g. `visual`). A binding may declare ex
 `pleach verify [--slot <name>] [--changed-only] [--format text|json]` runs the slots and aggregates their results:
 
 - exit `0`: all required slots pass; `1`: at least one failure; `2`: misconfiguration;
-- an `on-demand` slot (e.g. `mutation`, too slow for every commit) runs only with `--slot <name>`; git hooks and the agent loop do not name it, so they skip it;
+- an `on-demand` slot (e.g. `mutation`, too slow for every commit, or `dependencies`, whose result changes when an advisory comes out) runs only with `--slot <name>`; git hooks and the agent loop do not name it, so they skip it;
 - `--changed-only` checks what changed in the working tree since `HEAD` (tracked changes and untracked files, within the project). With no change, no slot runs and `verify` passes. Otherwise a slot with a `changedOnly` command runs that instead of `command`, with `$PLEACH_CHANGED_FILES` (a file listing the changed files that still exist, one per line, relative to the project) and `$PLEACH_BASE` (the `HEAD` commit); every other slot runs whole. The `pre-commit` and agent Stop hooks (Claude Code, goose) use it; `pre-push` and CI run plain `verify`;
 - the text output lists the first 10 findings of each failed slot under its line, from its report: SARIF results (errors first, suppressed ones left out), failed JUnit tests, unformatted files. Git hooks, CI and the agent Stop hooks show them too; `--format json` does not;
 - one report (file or directory) per slot plus an aggregated `run.json` (schema: next step in `docs/design.md` §16).

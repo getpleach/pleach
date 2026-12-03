@@ -63,6 +63,18 @@ for (const [name, { slot, hint }] of Object.entries(filled)) {
   if (hint) hints[name] = hint;
 }
 
+// Known vulnerabilities, on demand: the result changes when an advisory comes out, with no code change. Only when the
+// project has the tool's config file: the scan sends dependency names to osv.dev, so each project decides.
+if (fs.existsSync(path.join(project, 'osv-scanner.toml'))) {
+  slots.dependencies = {
+    status: 'generic',
+    required: true,
+    run: 'on-demand',
+    command: 'osv-scanner scan source -r --config osv-scanner.toml --format sarif --output-file .pleach/reports/dependencies.sarif .',
+    report: { format: 'sarif' },
+  };
+}
+
 const config = { version: 1, pleach: version, bindings: binding ? [binding] : [], slots };
 // Same layout as the samples (bindings and report objects on one line), which Prettier keeps,
 // so a fresh pleach.json passes a Prettier format slot.
@@ -83,6 +95,6 @@ const unignored = outputs.filter((p) => !ignored(p)).filter((p, _, all) => !all.
 const empty = Object.values(slots).some((s) => s.status === 'empty');
 console.log(`
 Next:${unignored.length ? `\n  add to .gitignore: ${unignored.join(' ')} (reports and build output; verify empties them)` : ''}${empty ? '\n  fill the empty slots: verify fails until every core slot runs (see examples/ in the Pleach repo)' : ''}
-  secrets and sast call gitleaks and semgrep from PATH
+  secrets and sast call gitleaks and semgrep from PATH${slots.dependencies ? ', dependencies calls osv-scanner' : ''}
   npx @getpleach/cli@${version} verify
   npx @getpleach/cli@${version} install null`);
