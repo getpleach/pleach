@@ -1,0 +1,5 @@
+# dependencies slot (verify --slot dependencies). Ignore an advisory with its id, a reason and an end date:
+# [[IgnoredVulns]]
+# id = "CVE-0000-00000"
+# reason = "why it does not matter here, or why there is no fix yet"
+# ignoreUntil = 2027-03-01

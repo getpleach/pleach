@@ -40,6 +40,13 @@
       "run": "on-demand",
       "command": "node \"$PLEACH_BINDINGS/react/stryker-report.js\" .pleach/stryker/mutation.json .pleach/reports/mutation.json",
       "report": { "format": "json" }
+    },
+    "dependencies": {
+      "status": "generic",
+      "required": true,
+      "run": "on-demand",
+      "command": "osv-scanner scan source -r --config osv-scanner.toml --format sarif --output-file .pleach/reports/dependencies.sarif .",
+      "report": { "format": "sarif" }
     }
   }
 }
