@@ -8,6 +8,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const { version } = require('../package.json');
+const { findings } = require('./findings');
 
 const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', 'secrets', 'sast'];
 const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
@@ -18,6 +19,8 @@ const RUNS = ['always', 'on-demand'];
 const TRIGGERS = ['agent', 'pre-commit', 'pre-push', 'ci', 'manual', 'benchmark'];
 // history.jsonl keeps one line per run, the most recent HISTORY_MAX.
 const HISTORY_MAX = 1000;
+// How many findings the text output lists for each failed slot.
+const FINDINGS_MAX = 10;
 // SARIF files may also end in .sarif.json (SARIF 2.1.0 §3.2); PMD's SARIF renderer writes that.
 const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
@@ -150,11 +153,21 @@ function runSlot(name, slot, root, reportsDir, changed) {
   return { ...result, outcome, exitCode, durationMs: Date.now() - started, report, ...(onChanged && { changedOnly: 'files' }) };
 }
 
-function printText(run) {
+// Indented, under the slot's line: the Stop hook reads the slot lines.
+function printFindings({ report }, root) {
+  const at = path.resolve(root, report.path);
+  const files = report.path.endsWith('/') ? fs.readdirSync(at).filter((f) => isReport(f, report.format)).sort().map((f) => path.join(at, f)) : [at];
+  const found = findings(files, report.format, root);
+  for (const line of found.slice(0, FINDINGS_MAX)) console.log(`  ${line}`);
+  if (found.length > FINDINGS_MAX) console.log(`  ... ${found.length - FINDINGS_MAX} more in ${report.path}`);
+}
+
+function printText(run, root) {
   for (const s of run.slots) {
     const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.changedOnly ?? s.status})` : `${s.outcome}${s.changedOnly ? ' (changed files)' : ''}`;
     const time = s.durationMs === undefined ? '' : `  ${(s.durationMs / 1000).toFixed(1)}s`;
     console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
+    if (s.outcome === 'fail') printFindings(s, root);
   }
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
@@ -254,7 +267,7 @@ function main() {
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
   appendHistory(path.resolve(root, reportsDir, 'history.jsonl'), historyLine(run));
   if (opts.format === 'json') console.log(JSON.stringify(run, null, 2));
-  else printText(run);
+  else printText(run, root);
   return run.result.exitCode;
 }
 

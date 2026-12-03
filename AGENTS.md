@@ -17,6 +17,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach init`, `pl
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
 - `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config (`pleach.json`) and `run.json`.
 - `core/verify.js` — `verify` script (Node, no dependencies); tests in `test/`.
+- `core/findings.js` — reads a failed slot's report, for the findings `verify` prints.
 - `core/doctor.js` — `pleach doctor`: reads the project setup, runs no slot, writes nothing.
 - `core/stats.js` — `pleach stats`: summarises `history.jsonl`, the one-line-per-run record `verify` keeps.
 - `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, and each binding's `init.js` (which tools fill which slot).
