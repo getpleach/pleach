@@ -36,7 +36,8 @@ function parse(xml) {
 function main() {
   const report = process.argv[2];
   fs.rmSync(MUTATIONS, { force: true }); // a stale report must not pass for this run's
-  const run = spawnSync('mvn', ['-q', '-B', 'test-compile', 'org.pitest:pitest-maven:mutationCoverage'], { stdio: ['ignore', 2, 2] });
+  // Log level warn, not -q, which hides the warnings -Werror fails on.
+  const run = spawnSync('mvn', ['-B', '-Dorg.slf4j.simpleLogger.defaultLogLevel=warn', 'test-compile', 'org.pitest:pitest-maven:mutationCoverage'], { stdio: ['ignore', 2, 2] });
   // PIT exits 1 both below the threshold and on a build error; only the first writes mutations.xml.
   if (!fs.existsSync(MUTATIONS)) {
     console.error(`pit-report: PIT wrote no ${MUTATIONS} (build error, or outputFormats without XML / timestampedReports not false)`);

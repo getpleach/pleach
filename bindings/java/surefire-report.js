@@ -23,7 +23,8 @@ function main() {
     process.exit(2);
   }
   fs.rmSync(SUREFIRE, { recursive: true, force: true }); // reports from an earlier run must not count
-  const run = spawnSync('mvn', ['-q', '-B', 'test', ...(test ? [`-Dtest=${test}`] : [])], { stdio: ['ignore', 2, 2] });
+  // Log level warn, not -q, which hides the warnings -Werror fails on.
+  const run = spawnSync('mvn', ['-B', '-Dorg.slf4j.simpleLogger.defaultLogLevel=warn', 'test', ...(test ? [`-Dtest=${test}`] : [])], { stdio: ['ignore', 2, 2] });
   // A build error writes no report; verify then reports the slot as an error.
   copyReports(SUREFIRE, reportDir);
   process.exit(run.status ?? 2);

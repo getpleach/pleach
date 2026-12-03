@@ -51,9 +51,11 @@ function slots(dir) {
         : undefined;
   // Duplicated code: CPD has no SARIF renderer, so cpd-report.js runs it (execution "cpd") and converts its XML.
   const cpd = pmd && pom.includes('<id>cpd</id>') ? ' && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/' : '';
+  // Log level warn, not -q: -q hides the warnings, and with -Werror they are the reason of the failure.
+  const mvn = 'mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn';
   const staticAnalysis = pmd
-    ? { status: 'native', command: `mvn -q -B checkstyle:check compile pmd:check${cpd}`, report: { format: 'sarif', path: '.pleach/reports/static-analysis/' } }
-    : { status: 'native', command: 'mvn -q -B checkstyle:check compile', report: { format: 'sarif' } };
+    ? { status: 'native', command: `${mvn} checkstyle:check compile pmd:check${cpd}`, report: { format: 'sarif', path: '.pleach/reports/static-analysis/' } }
+    : { status: 'native', command: `${mvn} checkstyle:check compile`, report: { format: 'sarif' } };
   const staticHints = [errorProneHint, pmdHint].filter(Boolean).join('; ') || undefined;
   return {
     format: has('spotless-maven-plugin')

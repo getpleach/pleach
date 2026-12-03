@@ -3,7 +3,7 @@
 // Duplicated code for Maven + PMD's CPD, in the static-analysis slot: runs pmd:cpd-check@cpd and turns
 // cpd.xml into SARIF (CPD has no SARIF renderer), one result per duplication.
 // Usage: node cpd-report.js <reportDir>, after the slot's other tools, e.g.
-//   mvn -q -B checkstyle:check compile pmd:check && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/
+//   mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn checkstyle:check compile pmd:check && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/
 // The pom needs a maven-pmd-plugin execution with id "cpd" and <format>xml</format>, and PMD's
 // <targetDirectory> set to <reportDir> (see examples/java). CPD's minimumTokens decides what counts.
 const fs = require('node:fs');

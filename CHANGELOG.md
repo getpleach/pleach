@@ -9,6 +9,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - Stop hook (Claude Code and goose): when `verify` exits `2` but a required slot failed in the same run, the agent is blocked. Before, code that did not compile let it finish, because the test slots write no report. `pleach stats` counts these blocks (#78).
 - `verify` lists the first 10 findings of each failed slot under its line: SARIF results as `file:line rule message`, failed JUnit tests, unformatted files. Some tools write them only in the report, so an agent blocked by the Stop hook could not see what to fix. `--format json` and `run.json` do not change (#76).
 - Stop hook: the agent gets the last 30 lines of output of each slot that did not pass, instead of the last 60 lines of the whole run, which could belong to a slot that passed. `verify` prints `verify: running slot '<name>'` on stderr before each slot (#76).
+- Java binding: Maven runs with log level `warn` instead of `-q`, which hid the compiler warnings: with `-Werror` the output only said "warnings found and -Werror specified". Existing projects: in `static-analysis`, replace `mvn -q -B` with `mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn`, or regenerate `pleach.json` with `pleach init`; the test and mutation slots change with the pin.
+- Java binding: `spotless-check.js` no longer lists Spotless's "... (52 more lines that didn't fit)" as an unformatted file.
 
 ## 0.1.0-beta.7
 

@@ -129,7 +129,7 @@ test('init on Maven with PMD: static-analysis reads a SARIF directory; hints for
   assert.doesNotMatch(run().stdout, /PMD needs|pmd-core/);
   assert.deepStrictEqual(read(dir).slots['static-analysis'], {
     status: 'native',
-    command: 'mvn -q -B checkstyle:check compile pmd:check',
+    command: 'mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn checkstyle:check compile pmd:check',
     report: { format: 'sarif', path: '.pleach/reports/static-analysis/' },
   });
   // A PMD execution "cpd" adds duplicated code, converted to SARIF by cpd-report.js.
@@ -137,7 +137,7 @@ test('init on Maven with PMD: static-analysis reads a SARIF directory; hints for
   run();
   assert.strictEqual(
     read(dir).slots['static-analysis'].command,
-    'mvn -q -B checkstyle:check compile pmd:check && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/',
+    'mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn checkstyle:check compile pmd:check && node "$PLEACH_BINDINGS/java/cpd-report.js" .pleach/reports/static-analysis/',
   );
 });
 
