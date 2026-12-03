@@ -73,6 +73,16 @@
       "type": "array",
       "items": { "$ref": "#/$defs/slotResult" }
     },
+    "deletedTests": {
+      "description": "Test files deleted since the branch's base, committed or not. A warning: it does not decide the result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "files"],
+      "properties": {
+        "base": { "description": "The commit compared with.", "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+        "files": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "result": {
       "type": "object",
       "additionalProperties": false,

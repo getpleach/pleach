@@ -70,6 +70,7 @@ Written to `<reportsDir>/run.json` **(proposed)** at the end of every `verify` r
       "summary": { "total": 120, "failed": 2 } },
     { "name": "sast", "status": "empty", "required": true, "outcome": "not-run" }
   ],
+  "deletedTests": { "base": "17394a0", "files": [] },
   "result": { "outcome": "fail", "exitCode": 1 }
 }
 ```
@@ -79,6 +80,7 @@ Rules `verify` guarantees (not expressible in the schema):
 - `result.exitCode` is the process exit code: `0` ⇔ `outcome: pass`, `1` ⇔ `fail`, `2` ⇔ `error`.
 - `pass` only if every required slot has `outcome: pass`. A required slot with `not-run` because it is `prose-only`/`empty` counts as a failure.
 - A slot's `outcome` comes from its exit code (`0` pass, `1` fail, `2` or anything else error).
+- `deletedTests` lists the test files (`src/test/`, `__tests__/`, `*.test.*`, `*.spec.*`) deleted since `base`, committed or not. It is a warning and never changes the result. `base` is where the branch left `origin/$GITHUB_BASE_REF`, `origin/HEAD`, `origin/main` or `origin/master` (the first one found), otherwise `HEAD`: then only uncommitted deletions show. In CI, fetch the history (`fetch-depth: 0` with `actions/checkout`). A test moved without `git add` counts as deleted.
 - `context` is optional: a run triggered by a git hook with no agent is still a complete run.
 - `verify` writes `context.trigger`: `PLEACH_TRIGGER` when set (one of the schema's values; anything else is exit `2`), `ci` when `CI` is set and not `false`, otherwise `manual`. The installed hooks set `pre-commit`, `pre-push` and `agent`. The other `context` fields are not written yet.
 

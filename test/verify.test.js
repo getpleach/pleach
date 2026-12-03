@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { CORE, slot, project } = require('./helpers');
 
 const VERIFY = path.join(__dirname, '..', 'core', 'verify.js');
@@ -206,4 +206,37 @@ test('two slots cannot share a report: verify empties it before each slot', () =
   const r = verify(project({ 'unit-tests': shared, 'architecture-rules': shared }));
   assert.strictEqual(r.code, 2);
   assert.match(r.stderr, /slots 'architecture-rules' and 'unit-tests' share the report \.pleach\/reports\/x\.json/);
+});
+
+test('warns about deleted test files, committed or not, without changing the result (#77)', () => {
+  const dir = project();
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  const tests = ['src/test/java/ATest.java', 'src/a.test.ts', 'src/moved.spec.ts'];
+  for (const f of [...tests, 'src/main.js']) {
+    fs.mkdirSync(path.join(dir, path.dirname(f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, f), `content of ${f}\n`.repeat(5));
+  }
+  git('add', '.');
+  git('commit', '-qm', 'tests');
+  const base = git('rev-parse', 'HEAD');
+  const env = { ...process.env, GITHUB_BASE_REF: '' }; // set in this repo's own CI
+  const run = () => {
+    const r = spawnSync('node', [VERIFY], { cwd: dir, encoding: 'utf8', env });
+    return { ...r, deleted: JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/run.json'), 'utf8')).deletedTests };
+  };
+  const clean = run();
+  assert.deepStrictEqual(clean.deleted, { base, files: [] });
+  assert.doesNotMatch(clean.stdout, /warning/);
+
+  git('rm', '-q', 'src/test/java/ATest.java', 'src/main.js');
+  git('mv', 'src/moved.spec.ts', 'src/elsewhere.spec.ts');
+  git('commit', '-qm', 'delete');
+  assert.deepStrictEqual(run().deleted.files, [], 'no remote: the commit hides it');
+
+  git('update-ref', 'refs/remotes/origin/main', base);
+  fs.rmSync(path.join(dir, 'src/a.test.ts'));
+  const r = run();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(r.deleted, { base, files: ['src/a.test.ts', 'src/test/java/ATest.java'] });
+  assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);
 });

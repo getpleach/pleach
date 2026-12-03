@@ -120,6 +120,28 @@ function changedFiles(root) {
   return { any: files.length + deleted.length > 0, files };
 }
 
+// Where the branch left the default branch, so that an agent's own commits do not hide what it deleted;
+// HEAD when no such branch is known (no remote, or a shallow clone).
+function branchBase(root) {
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  const refs = [process.env.GITHUB_BASE_REF, 'HEAD', 'main', 'master'].filter(Boolean).map((b) => `refs/remotes/origin/${b}`);
+  for (const ref of refs) {
+    const r = git('merge-base', 'HEAD', ref);
+    if (r.status === 0) return r.stdout.trim();
+  }
+  return git('rev-parse', 'HEAD').stdout.trim();
+}
+
+// Test files deleted since the branch's base, committed or not. The tests that are left still pass, so no slot
+// notices (#77). A warning: deleting a test can be right, and whoever reviews decides.
+const TEST_FILE = /(^|\/)(src\/test|__tests__)\/|\.(test|spec)\.[^/.]+$/;
+function deletedTests(root) {
+  const base = branchBase(root);
+  // -M: a moved test is not a deleted one (once git knows the new file).
+  const r = spawnSync('git', ['diff', '-z', '--name-only', '--relative', '--diff-filter=D', '-M', base], { cwd: root, encoding: 'utf8' });
+  return { base, files: (r.stdout ?? '').split('\0').filter((f) => TEST_FILE.test(f)) };
+}
+
 const isRequired = (name, slot) => CORE.includes(name) || slot.required === true;
 
 function runSlot(name, slot, root, reportsDir, changed) {
@@ -169,6 +191,8 @@ function printText(run, root) {
     console.log(`${s.name.padEnd(20)} ${label.padEnd(20)}${s.required ? '' : ' optional'}${time}`);
     if (s.outcome === 'fail') printFindings(s, root);
   }
+  const { base, files } = run.deletedTests;
+  if (files.length) console.log(`\nwarning: test files deleted since ${base.slice(0, 7)}:\n${files.map((f) => `  ${f}`).join('\n')}`);
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
 
@@ -262,6 +286,7 @@ function main() {
     options: { ...(opts.slots.length && { slots: opts.slots }), ...(opts.changedOnly && { changedOnly: true }) },
     context,
     slots,
+    deletedTests: deletedTests(root),
     result: { outcome, exitCode: EXIT[outcome] },
   };
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
