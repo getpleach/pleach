@@ -89,6 +89,9 @@ test('stats: no history yet, and unreadable lines are skipped', () => {
   const s = summarize([{ trigger: 'ci', outcome: 'error', slots: { sast: ['error', 10] } }]);
   assert.deepStrictEqual(s.byTrigger.ci, { runs: 1, pass: 0, fail: 0, error: 1 });
   assert.strictEqual(s.stopHookBlocks, 0);
+  const agent = (slots) => summarize([{ trigger: 'agent', outcome: 'error', slots }]).stopHookBlocks;
+  assert.strictEqual(agent({ sast: ['error', 10] }), 0);
+  assert.strictEqual(agent({ sast: ['error', 10], format: ['fail', 10] }), 1);
   pleach(dir, ['verify']);
   fs.appendFileSync(path.join(dir, '.pleach', 'reports', 'history.jsonl'), 'not json\n');
   const json = JSON.parse(pleach(dir, ['stats', '--format', 'json']).stdout);
