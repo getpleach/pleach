@@ -158,6 +158,8 @@ function runSlot(name, slot, root, reportsDir, changed) {
 
   const started = Date.now();
   // Slot output goes to stderr so that --format json keeps stdout clean.
+  // The Stop hook finds each slot's output by this line; the newline is for a tool that did not end its last one.
+  console.error(`\nverify: running slot '${name}'`);
   // With --changed-only, a slot's changedOnly command checks only the changed files; with none left
   // (only deletions), or without one, the slot runs whole.
   const onChanged = Boolean(changed && slot.changedOnly && changed.files.length);

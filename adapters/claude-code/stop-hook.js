@@ -30,11 +30,17 @@ const pleach = pin ? `npx --yes @getpleach/cli@${pin}` : `node "${path.join(__di
 
 const tail = (text, n) => (text ?? '').trimEnd().split('\n').slice(-n).join('\n');
 const summary = (run.stdout ?? '').trim();
+// Only the output of the slots that did not pass: the last lines of it all may belong to one that did.
+function failedOutput() {
+  const bad = [...summary.matchAll(/^([^\s:]+) +(?:fail|error)\b/gm)].map((m) => m[1]); // not the last line, `verify: fail`
+  const [, ...parts] = (run.stderr ?? '').split(/^verify: running slot '(.+)'\n/m); // name, output, name, output...
+  return bad.map((name) => `--- ${name}\n${tail(parts[parts.indexOf(name) + 1], 30)}`).join('\n\n');
+}
 // Code that does not compile leaves the test slots without a report: verify exits 2, with other slots failed (#78).
 // A required slot that failed is the agent's to fix, whatever else went wrong. The summary is this run's: a config error prints none.
 const requiredFailed = /^\S+ +fail\b(?!.* optional)/m.test(summary);
 if (run.status === 1 || requiredFailed) {
-  console.error(`pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast tool output:\n${tail(run.stderr, 60)}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: ${pleach} verify --config ${config} --slot <name> (checks it whole)`);
+  console.error(`pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast output of each:\n${failedOutput()}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: ${pleach} verify --config ${config} --slot <name> (checks it whole)`);
   process.exit(2);
 }
 // Only a misconfiguration or crash (e.g. Docker not running): usually not something the agent can fix, so do not block.

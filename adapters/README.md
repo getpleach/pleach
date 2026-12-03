@@ -36,7 +36,7 @@ When Claude is about to finish a turn, the hook runs `verify --changed-only`, so
 | `verify` exit | Hook exit | Effect |
 |---|---|---|
 | `0` pass | `0` | Claude stops |
-| `1` checks failed | `2` | Claude gets the summary, with the first findings of each failed slot, and the last tool output, and keeps working |
+| `1` checks failed | `2` | Claude gets the summary, with the first findings of each failed slot, and the last 30 lines of output of each slot that did not pass, and keeps working |
 | `2`, and a required slot failed in the same run | `2` | same as above: e.g. code that does not compile, which leaves the test slots without a report |
 | `2` otherwise: misconfiguration or crash | `1` | shown as a hook error; Claude is not blocked (it usually cannot fix e.g. a missing tool) |
 
