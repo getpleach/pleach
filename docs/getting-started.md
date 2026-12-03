@@ -96,7 +96,7 @@ npx @getpleach/cli@<version> doctor
 npx @getpleach/cli@<version> verify
 ```
 
-One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Tool output is printed above the summary.
+One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Under a failed slot come its first 10 findings (file, line, rule, message). Tool output is printed above the summary.
 
 `.pleach/reports/run.json` tells you *which* slot failed; the slot's report tells you *why*:
 
