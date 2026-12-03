@@ -31,8 +31,9 @@ function summarize(lines) {
     runs: lines.length,
     from: lines[0]?.startedAt,
     to: lines.at(-1)?.startedAt,
-    // The Stop hook blocks the agent exactly when verify fails (an error does not block).
-    stopHookBlocks: byTrigger.agent?.fail ?? 0,
+    // The Stop hook blocks when verify fails, or ends in error with a required slot failed (#78).
+    // shortcut: history.jsonl does not say which slots are required, so an error with only an optional slot failed counts too; record it there if it matters.
+    stopHookBlocks: lines.filter((r) => r.trigger === 'agent' && (r.outcome === 'fail' || (r.outcome === 'error' && Object.values(r.slots ?? {}).some(([o]) => o === 'fail')))).length,
     byTrigger,
     bySlot,
   };

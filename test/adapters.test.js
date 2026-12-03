@@ -161,6 +161,24 @@ test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconf
   assert.strictEqual(stop().status, 1);
 });
 
+test('Stop hook: an error blocks only when a required slot failed too, e.g. code that does not compile (#78)', () => {
+  const noReport = slot(1, 'unit-tests', false);
+  const stop = (overrides) => {
+    const dir = project(overrides);
+    fs.writeFileSync(path.join(dir, 'a.txt'), 'a'); // with nothing changed, the hook runs no slot
+    return spawnSync('node', [STOP_HOOK, path.join(dir, 'pleach.json')], { encoding: 'utf8' });
+  };
+
+  const broken = stop({ 'unit-tests': noReport, 'static-analysis': slot(1, 'static-analysis') });
+  assert.strictEqual(broken.status, 2, broken.stderr);
+  assert.match(broken.stderr, /static-analysis\s+fail/);
+  assert.match(broken.stderr, /unit-tests\s+error/);
+
+  assert.strictEqual(stop({ 'unit-tests': noReport }).status, 1, 'only an error');
+  const optional = { ...slot(1, 'extra'), required: false };
+  assert.strictEqual(stop({ 'unit-tests': noReport, extra: optional }).status, 1, 'only an optional slot failed');
+});
+
 // A fake `npx` on PATH: `npx --yes @getpleach/cli@x <args>` runs this checkout's CLI, so pinned
 // hooks can be tested without publishing.
 function fakeNpx() {
