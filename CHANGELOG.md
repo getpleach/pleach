@@ -4,6 +4,15 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.1.0-beta.8
+
+Upgrading, after moving the pin to this version:
+
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in. `pleach doctor` flags hooks still on the old version.
+2. Add `--config "$PLEACH_BINDINGS/gitleaks.toml"` to the `secrets` command in `pleach.json`, unless the project has its own gitleaks config (#72).
+3. Java projects: in `static-analysis`, replace `mvn -q -B` with `mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn` (#83).
+4. CI: set `fetch-depth: 0` in `actions/checkout`, or the warning about deleted test files does not work there (#77).
+
 - `verify` warns about test files deleted since the branch left the default branch, in the text output and in `run.json` (`deletedTests`). The tests that are left still pass, so no slot noticed. It never changes the result. In CI it needs the git history: `fetch-depth: 0` with `actions/checkout` (#77).
 - `secrets` slot: gitleaks runs with `bindings/gitleaks.toml`, its default rules plus the new GitHub App installation tokens (`ghs_<app id>_<JWT>`, `GITHUB_TOKEN` in Actions too), which gitleaks 8.30.1 misses. Existing projects: add `--config "$PLEACH_BINDINGS/gitleaks.toml"` to the `secrets` command in `pleach.json`. A project with its own gitleaks config keeps it and copies the rule (#72).
 - Stop hook (Claude Code and goose): when `verify` exits `2` but a required slot failed in the same run, the agent is blocked. Before, code that did not compile let it finish, because the test slots write no report. `pleach stats` counts these blocks (#78).
