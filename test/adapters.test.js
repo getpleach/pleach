@@ -175,6 +175,13 @@ test('Stop hook: an error blocks only when a required slot failed too, e.g. code
   assert.match(broken.stderr, /unit-tests\s+error/);
 
   assert.strictEqual(stop({ 'unit-tests': noReport }).status, 1, 'only an error');
+
+  // The output of the slots that did not pass, not of one that ran later and passed.
+  const says = (code, name, text) => ({ ...slot(code, name), command: `printf ${text} >&2 && ${slot(code, name).command}` });
+  const { stderr } = stop({ 'static-analysis': says(1, 'static-analysis', 'WHY_IT_FAILED'), sast: says(0, 'sast', 'ALL_GOOD'), 'unit-tests': noReport });
+  assert.match(stderr, /--- static-analysis\nWHY_IT_FAILED\n/);
+  assert.match(stderr, /--- unit-tests\nverify: slot 'unit-tests' wrote no report/);
+  assert.doesNotMatch(stderr, /ALL_GOOD|--- verify/);
   const optional = { ...slot(1, 'extra'), required: false };
   assert.strictEqual(stop({ 'unit-tests': noReport, extra: optional }).status, 1, 'only an optional slot failed');
 });

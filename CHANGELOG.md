@@ -7,6 +7,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - `secrets` slot: gitleaks runs with `bindings/gitleaks.toml`, its default rules plus the new GitHub App installation tokens (`ghs_<app id>_<JWT>`, `GITHUB_TOKEN` in Actions too), which gitleaks 8.30.1 misses. Existing projects: add `--config "$PLEACH_BINDINGS/gitleaks.toml"` to the `secrets` command in `pleach.json`. A project with its own gitleaks config keeps it and copies the rule (#72).
 - Stop hook (Claude Code and goose): when `verify` exits `2` but a required slot failed in the same run, the agent is blocked. Before, code that did not compile let it finish, because the test slots write no report. `pleach stats` counts these blocks (#78).
 - `verify` lists the first 10 findings of each failed slot under its line: SARIF results as `file:line rule message`, failed JUnit tests, unformatted files. Some tools write them only in the report, so an agent blocked by the Stop hook could not see what to fix. `--format json` and `run.json` do not change (#76).
+- Stop hook: the agent gets the last 30 lines of output of each slot that did not pass, instead of the last 60 lines of the whole run, which could belong to a slot that passed. `verify` prints `verify: running slot '<name>'` on stderr before each slot (#76).
 
 ## 0.1.0-beta.7
 
