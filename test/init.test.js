@@ -178,3 +178,16 @@ test('init on npm with Stryker: an on-demand mutation slot reading jsonReporter.
   assert.strictEqual(mutation.run, 'on-demand');
   assert.match(mutation.command, /stryker-report\.js" out\/m\.json /);
 });
+
+test('init adds the dependencies slot only with an osv-scanner.toml (#70)', () => {
+  const dir = tmp();
+  assert.strictEqual(init(dir).status, 0);
+  assert.ok(!('dependencies' in read(dir).slots));
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(path.join(dir, 'osv-scanner.toml'), '');
+  const r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const { required, run } = read(dir).slots.dependencies;
+  assert.deepStrictEqual({ required, run }, { required: true, run: 'on-demand' });
+  assert.match(r.stdout, /dependencies calls osv-scanner/);
+});

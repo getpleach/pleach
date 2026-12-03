@@ -119,6 +119,7 @@ Slot status values: `native` (language binding), `generic` (language-agnostic to
 | sast | yes | Semgrep | Semgrep | Semgrep |
 | executable-spec | optional | Cucumber-JVM | Cucumber-js / Playwright BDD | Gherkin files |
 | mutation | optional | PIT | Stryker | — |
+| dependencies | optional | OSV-Scanner | OSV-Scanner | OSV-Scanner |
 | property-tests | optional | jetCheck | fast-check | — |
 | runtime-verification | optional | integration tests | Playwright (screenshots, traces, a11y) | — |
 | visual | binding-specific | — | Playwright visual comparisons | — |
