@@ -8,7 +8,7 @@ The container agents (and humans) work in (`docs/design.md` §7, §13, §14). It
 | Protected paths are read-only | read-only bind mounts in `devcontainer.json` |
 | No secrets | nothing from the host is mounted except the workspace; no credentials in the image or environment |
 | No root | the `node` user can run only `init-firewall.sh` and `own-volumes.sh` as root |
-| Same toolchain for everyone | Node 24, JDK 25, Maven 3.10, gitleaks, Semgrep, all pinned with checksums in the [`Dockerfile`](Dockerfile) |
+| Same toolchain for everyone | Node 24, JDK 25, Maven 3.10, gitleaks, Semgrep, OSV-Scanner, all pinned with checksums in the [`Dockerfile`](Dockerfile) |
 
 ## Use it
 

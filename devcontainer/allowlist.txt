@@ -14,3 +14,8 @@ objects.githubusercontent.com
 
 # Semgrep registry rules (p/default); metrics are disabled in the slot command
 semgrep.dev
+
+# OSV-Scanner (dependencies slot): advisories, and the resolver for transitive Maven dependencies.
+# It sends the names and versions of the dependencies.
+api.osv.dev
+api.deps.dev

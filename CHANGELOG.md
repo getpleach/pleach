@@ -7,6 +7,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - New optional slot `dependencies`, on demand: known vulnerabilities and malicious packages in the dependencies, transitive ones too, with [OSV-Scanner](https://google.github.io/osv-scanner/) (`verify --slot dependencies`). `pleach init` adds it to projects with an `osv-scanner.toml`. It sends dependency names and versions to osv.dev, and existing projects do not get it on their own (#70).
 - `verify` warns about direct dependencies added since the branch left the default branch, in the text output and in `run.json` (`newDependencies`): `package.json` with the `react` binding, `pom.xml` (plugins, parent and annotation processors too) with `java`. Names, not version changes. It never changes the result. In CI it needs `fetch-depth: 0`, like the warning about deleted tests (#84).
 - On GitHub Actions, the text output gives this warning and the one about deleted tests as annotations, shown on the run's page (#84).
+- Devcontainer: OSV-Scanner 2.7.1, and `api.osv.dev` and `api.deps.dev` in the allowlist, for the `dependencies` slot. Both receive the names and versions of the dependencies: a private project may remove them (#70).
 
 ## 0.1.0-beta.8
 
