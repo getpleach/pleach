@@ -191,3 +191,20 @@ test('init adds the dependencies slot only with an osv-scanner.toml (#70)', () =
   assert.deepStrictEqual({ required, run }, { required: true, run: 'on-demand' });
   assert.match(r.stdout, /dependencies calls osv-scanner/);
 });
+
+test('init on npm adds jscpd to static-analysis only when the project has it (#67)', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { eslint: '10.16.0' } }));
+  let r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.doesNotMatch(read(dir).slots['static-analysis'].command, /jscpd/);
+  assert.match(r.stdout, /static-analysis\s+native\s+add jscpd/);
+
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { eslint: '10.16.0', jscpd: '5.4.3' } }));
+  r = init(dir);
+  const slot = read(dir).slots['static-analysis'];
+  assert.match(slot.command, /&& node_modules\/\.bin\/jscpd .* --exit-code 1 .* \.$/);
+  assert.strictEqual(slot.report.path, '.pleach/reports/static-analysis/');
+  assert.doesNotMatch(r.stdout, /add jscpd/);
+});
