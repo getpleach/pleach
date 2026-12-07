@@ -42,5 +42,6 @@ if (unpruned) {
 }
 for (const r of results) console.error(`${r.locations[0].physicalLocation.artifactLocation.uri}:${r.locations[0].physicalLocation.region.startLine} ${r.level} ${r.message.text} (${r.ruleId})`);
 const sarif = { version: '2.1.0', $schema: 'https://json.schemastore.org/sarif-2.1.0.json', runs: [{ tool: { driver: { name: 'ESLint' } }, results }] };
+fs.mkdirSync(path.dirname(report), { recursive: true }); // verify removes a report directory before the run
 fs.writeFileSync(report, JSON.stringify(sarif, null, 2) + '\n');
 process.exit(unpruned ? 1 : run.status);

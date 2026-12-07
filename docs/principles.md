@@ -11,7 +11,7 @@ This page maps common principles to checks for each binding. `examples/java` and
 | Separation of concerns, layering | dependency rules between packages or folders | ArchUnit `noClasses().that().resideInAPackage(...)` (sample) | dependency-cruiser `forbidden` rules (sample) | `architecture-rules` |
 | Dependency inversion | the domain depends on no framework or infrastructure | ArchUnit, e.g. no `org.springframework..` in `..domain..` | dependency-cruiser, e.g. no framework imports from `src/domain` | `architecture-rules` |
 | Acyclic dependencies | no cycles between top-level packages | ArchUnit `slices().matching("<base>.(*)..").should().beFreeOfCycles()` (sample) | dependency-cruiser `{ from: {}, to: { circular: true } }` (sample) | `architecture-rules` |
-| Don't repeat yourself | no duplicated code | PMD's CPD, through `bindings/java/cpd-report.js` (sample) | jscpd (not in the binding yet) | `static-analysis` |
+| Don't repeat yourself | no duplicated code | PMD's CPD, through `bindings/java/cpd-report.js` (sample) | jscpd (sample) | `static-analysis` |
 | Small units | complexity, length and nesting limits | PMD, Checkstyle (sample) | ESLint `complexity`, `max-depth`, `max-lines`, `max-lines-per-function` (sample) | `static-analysis` |
 | Tests that check behaviour | every mutant killed | PIT (sample) | Stryker (sample) | `mutation` (on demand) |
 | Untested code is visible | coverage minimums, raised and never lowered | JaCoCo `check` | Vitest coverage thresholds | `unit-tests` |

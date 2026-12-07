@@ -11,6 +11,12 @@ function slots(dir) {
   const has = (name) => name in deps;
   const exists = (f) => fs.existsSync(path.join(dir, f));
   const tsc = has('typescript') && exists('tsconfig.json') ? ' && (node_modules/.bin/tsc || exit 1)' : '';
+  // Duplicated code in the whole project, test files left out as in the Java binding's CPD; jscpd keeps to .gitignore.
+  // Scanning '.' keeps the SARIF paths relative to the project.
+  const jscpd = has('jscpd')
+    ? ' && node_modules/.bin/jscpd --reporters sarif --output .pleach/reports/static-analysis --report-name jscpd --exit-code 1 --format javascript,typescript,jsx,tsx --ignore "**/*.test.*,**/*.spec.*" .'
+    : '';
+  const eslint = 'node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis/eslint.sarif';
   const vitest = (target, slot) => ({
     slot: {
       status: 'native',
@@ -41,13 +47,14 @@ function slots(dir) {
       ? {
           slot: {
             status: 'native',
-            command: `node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis.sarif${tsc}`,
-            // tsc still checks the whole project: a change can break types elsewhere.
-            changedOnly: `node "$PLEACH_BINDINGS/react/eslint-sarif.js" .pleach/reports/static-analysis.sarif --changed${tsc}`,
-            report: { format: 'sarif' },
+            command: `${eslint}${tsc}${jscpd}`,
+            // tsc and jscpd still check the whole project: a change can break types, or copy code, elsewhere.
+            changedOnly: `${eslint} --changed${tsc}${jscpd}`,
+            report: { format: 'sarif', path: '.pleach/reports/static-analysis/' },
           },
+          hint: jscpd ? undefined : 'add jscpd to devDependencies for duplicated code',
         }
-      : { hint: 'add eslint (and typescript with tsconfig.json) to devDependencies' },
+      : { hint: 'add eslint (and typescript with tsconfig.json), and jscpd, to devDependencies' },
     'architecture-rules':
       has('dependency-cruiser') && has('vitest') && exists('arch')
         ? vitest('arch', 'architecture-rules')
