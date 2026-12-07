@@ -75,7 +75,7 @@ From [`examples/react`](../examples/react):
 | Slot | Copy |
 |---|---|
 | `format` | `prettier` (devDependency), `.prettierignore` |
-| `static-analysis` | `eslint`, `@eslint/js`, `typescript-eslint`, `typescript`; `eslint.config.js` (with the `complexity`, `max-depth` and `max-lines` rules), `tsconfig.json` |
+| `static-analysis` | `eslint`, `@eslint/js`, `typescript-eslint`, `typescript`, `jscpd` (duplicated code); `eslint.config.js` (with the `complexity`, `max-depth` and `max-lines` rules), `tsconfig.json` |
 | `architecture-rules` | `dependency-cruiser` and a Vitest test in `arch/` (`arch/architecture.test.ts`) |
 | `unit-tests` | `vitest`, tests under `src/` |
 

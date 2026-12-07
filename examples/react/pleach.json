@@ -10,9 +10,12 @@
     },
     "static-analysis": {
       "status": "native",
-      "command": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis.sarif && (node_modules/.bin/tsc || exit 1)",
-      "changedOnly": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis.sarif --changed && (node_modules/.bin/tsc || exit 1)",
-      "report": { "format": "sarif" }
+      "command": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis/eslint.sarif && (node_modules/.bin/tsc || exit 1) && node_modules/.bin/jscpd --reporters sarif --output .pleach/reports/static-analysis --report-name jscpd --exit-code 1 --format javascript,typescript,jsx,tsx --ignore \"**/*.test.*,**/*.spec.*\" .",
+      "changedOnly": "node \"$PLEACH_BINDINGS/react/eslint-sarif.js\" .pleach/reports/static-analysis/eslint.sarif --changed && (node_modules/.bin/tsc || exit 1) && node_modules/.bin/jscpd --reporters sarif --output .pleach/reports/static-analysis --report-name jscpd --exit-code 1 --format javascript,typescript,jsx,tsx --ignore \"**/*.test.*,**/*.spec.*\" .",
+      "report": {
+        "format": "sarif",
+        "path": ".pleach/reports/static-analysis/"
+      }
     },
     "architecture-rules": {
       "status": "native",

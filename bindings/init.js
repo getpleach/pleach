@@ -76,11 +76,14 @@ if (fs.existsSync(path.join(project, 'osv-scanner.toml'))) {
 }
 
 const config = { version: 1, pleach: version, bindings: binding ? [binding] : [], slots };
-// Same layout as the samples (bindings and report objects on one line), which Prettier keeps,
-// so a fresh pleach.json passes a Prettier format slot.
+// Same layout as the samples (bindings and report objects on one line when it fits Prettier's 80 columns),
+// which Prettier keeps, so a fresh pleach.json passes a Prettier format slot.
 const json = JSON.stringify(config, null, 2)
   .replace(/"bindings": \[\s+([^\]]*?)\s+\]/, (_, items) => `"bindings": [${items.replace(/,\s+/g, ', ')}]`)
-  .replace(/"report": \{\s+([^}]*?)\s+\}/g, (_, fields) => `"report": { ${fields.replace(/,\s+/g, ', ')} }`);
+  .replace(/^( *)"report": \{\s+([^}]*?)\s+\}/gm, (all, indent, fields) => {
+    const line = `${indent}"report": { ${fields.replace(/,\s+/g, ', ')} }`;
+    return line.length <= 80 ? line : all;
+  });
 fs.writeFileSync(file, json + '\n');
 
 console.log(`wrote ${file} (pleach ${version}${binding ? `, binding ${binding}` : ''})`);

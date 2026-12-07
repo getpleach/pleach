@@ -10,12 +10,18 @@
     "static-analysis": {
       "status": "native",
       "command": "mvn -B -Dorg.slf4j.simpleLogger.defaultLogLevel=warn checkstyle:check compile pmd:check && node \"$PLEACH_BINDINGS/java/cpd-report.js\" .pleach/reports/static-analysis/",
-      "report": { "format": "sarif", "path": ".pleach/reports/static-analysis/" }
+      "report": {
+        "format": "sarif",
+        "path": ".pleach/reports/static-analysis/"
+      }
     },
     "architecture-rules": {
       "status": "native",
       "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/architecture-rules/ ArchitectureTest",
-      "report": { "format": "junit-xml", "path": ".pleach/reports/architecture-rules/" }
+      "report": {
+        "format": "junit-xml",
+        "path": ".pleach/reports/architecture-rules/"
+      }
     },
     "unit-tests": {
       "status": "native",

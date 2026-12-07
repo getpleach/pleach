@@ -4,6 +4,11 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+Upgrading, after moving the pin to this version:
+
+1. React projects: to check duplicated code, add `jscpd` to `devDependencies` and copy the `static-analysis` command from a fresh `pleach init` (it now writes to the report directory `.pleach/reports/static-analysis/`). The old command keeps working (#67).
+
+- React binding: duplicated code with [jscpd](https://github.com/kucherenko/jscpd) in the `static-analysis` slot, through its own SARIF report, as CPD does for Java. `pleach init` adds it when the project has jscpd; it checks JavaScript and TypeScript files, test files left out, and keeps to `.gitignore`. The slot's report is now a directory, with ESLint's in `eslint.sarif` (#67).
 - New optional slot `dependencies`, on demand: known vulnerabilities and malicious packages in the dependencies, transitive ones too, with [OSV-Scanner](https://google.github.io/osv-scanner/) (`verify --slot dependencies`). `pleach init` adds it to projects with an `osv-scanner.toml`. It sends dependency names and versions to osv.dev, and existing projects do not get it on their own (#70).
 - `verify` warns about direct dependencies added since the branch left the default branch, in the text output and in `run.json` (`newDependencies`): `package.json` with the `react` binding, `pom.xml` (plugins, parent and annotation processors too) with `java`. Names, not version changes. It never changes the result. In CI it needs `fetch-depth: 0`, like the warning about deleted tests (#84).
 - On GitHub Actions, the text output gives this warning and the one about deleted tests as annotations, shown on the run's page (#84).
