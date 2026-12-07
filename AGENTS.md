@@ -13,6 +13,7 @@ Current state: pre-beta (milestone "v0.1 beta"). The CLI runs `pleach init`, `pl
 - `.devcontainer/`, `devcontainer/` — sandbox for this repo, and the reusable template it is built from (see `devcontainer/README.md`).
 - `.github/workflows/release.yml` — publishes to npm on a version tag, after approval in the `release` environment.
 - `.github/workflows/ci.yml` — CI: `npm test` on Node 22/24/26 and `verify` on both samples, for every pull request.
+- `.github/workflows/dependencies.yml` — the `dependencies` slot on both samples, weekly and on demand.
 - `bin/pleach.js` — CLI (Node >= 22, CommonJS, no dependencies); dispatches to the scripts below.
 - `core/slots.md` — slot contract, status values and slot list (language/agent-agnostic core).
 - `core/schemas.md`, `core/schemas/*.schema.json` — JSON Schemas for the project config (`pleach.json`) and `run.json`.
