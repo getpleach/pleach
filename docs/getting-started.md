@@ -33,6 +33,8 @@ It writes `pleach.json`, pinned to the exact Pleach version, and prints one line
 
 A slot is filled when your project already has its tool; an `empty` slot gets a hint. `init` never changes other files and never overwrites `pleach.json`: to run it again after adding tools, delete `pleach.json` first (or edit it by hand).
 
+On a new project, `init --new` also lists the stricter checks of [`principles.md`](principles.md) the project does not have yet (size limits, duplicated code, mutation testing, coverage minimums, known vulnerabilities), each with what to add. They cost nothing before there is code to fix. `pleach.json` is the same as without `--new`.
+
 Use the version `init` printed from now on (`npx @getpleach/cli@<version> ...`), so every clone, hook and CI job runs the same Pleach.
 
 ## 3. Ignore the build outputs

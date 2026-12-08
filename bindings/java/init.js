@@ -94,4 +94,16 @@ function slots(dir) {
   };
 }
 
-module.exports = { detect, slots };
+// The stricter checks of docs/principles.md, for pleach init --new: each one present or not, and what to add.
+function strict(dir) {
+  const pom = fs.readFileSync(path.join(dir, 'pom.xml'), 'utf8');
+  const has = (id) => pom.includes(`<artifactId>${id}</artifactId>`);
+  return [
+    { check: 'size and complexity limits', present: has('maven-pmd-plugin'), add: 'maven-pmd-plugin with a ruleset of size and complexity limits (examples/java/pmd.xml)' },
+    { check: 'duplicated code', present: pom.includes('<id>cpd</id>'), add: 'a maven-pmd-plugin execution "cpd" with <format>xml</format> (examples/java/pom.xml)' },
+    { check: 'mutation testing', present: has('pitest-maven'), add: 'pitest-maven with a mutationThreshold (examples/java/pom.xml)' },
+    { check: 'coverage minimums', present: has('jacoco-maven-plugin'), add: 'jacoco-maven-plugin with a check rule, run after the unit tests' },
+  ];
+}
+
+module.exports = { detect, slots, strict };

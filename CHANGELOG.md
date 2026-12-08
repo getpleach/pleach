@@ -4,6 +4,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `pleach init --new`: for a new project, also lists the stricter checks of `docs/principles.md` it does not have yet (size limits, duplicated code, mutation testing, coverage minimums, known vulnerabilities), with what to add. It writes the same `pleach.json` as without it (#66).
 - Devcontainer: with `AGENT=claude-code`, Claude Code's install script is allowed explicitly, so the image keeps working when its Node version ships npm 12, which skips dependency install scripts unless allowed (#73).
 
 ## 0.1.0-beta.9
