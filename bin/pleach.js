@@ -23,7 +23,7 @@ const HELP = `pleach ${version}
 A framework for running coding agents in a trusted way.
 
 Usage:
-  pleach init [--binding java|react] [dir]
+  pleach init [--binding java|react] [--new] [dir]
                                      Write a starting pleach.json for a Maven or npm project
   pleach verify [--config pleach.json] [--slot <name>]... [--format text|json]
                                      Run the slots in pleach.json and write run.json

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 'use strict';
-// Writes a starting pleach.json. Usage: pleach init [--binding java|react] [project-dir]
+// Writes a starting pleach.json. Usage: pleach init [--binding java|react] [--new] [project-dir]
+// --new (a new project, where every check costs nothing to turn on) also lists the stricter checks of
+// docs/principles.md that the project does not have yet (#66).
 // It only writes pleach.json and never changes project files: a slot whose tool is missing is
 // declared "empty" (so verify fails until it is filled) and init prints what to add.
 const fs = require('node:fs');
@@ -17,13 +19,15 @@ function fail(message) {
 }
 
 const args = process.argv.slice(2);
+const isNew = args.includes('--new');
+if (isNew) args.splice(args.indexOf('--new'), 1);
 let binding;
 const i = args.indexOf('--binding');
 if (i !== -1) {
   binding = args.splice(i, 2)[1];
   if (!BINDINGS[binding]) fail(`unknown binding '${binding}' (known: ${Object.keys(BINDINGS).join(', ')})`);
 }
-if (args.length > 1 || args[0]?.startsWith('-')) fail('usage: pleach init [--binding java|react] [project-dir]');
+if (args.length > 1 || args[0]?.startsWith('-')) fail('usage: pleach init [--binding java|react] [--new] [project-dir]');
 const project = path.resolve(args[0] ?? '.');
 const file = path.join(project, 'pleach.json');
 if (fs.existsSync(file)) fail(`${file} already exists; edit it, or remove it to start over`);
@@ -101,3 +105,20 @@ Next:${unignored.length ? `\n  add to .gitignore: ${unignored.join(' ')} (report
   secrets and sast call gitleaks and semgrep from PATH${slots.dependencies ? ', dependencies calls osv-scanner' : ''}
   npx @getpleach/cli@${version} verify
   npx @getpleach/cli@${version} install null`);
+
+// --new: the stricter checks the project does not have yet. Only a list: init still writes nothing but pleach.json.
+if (isNew && binding) {
+  const checks = [
+    ...BINDINGS[binding].strict(project),
+    {
+      check: 'known vulnerabilities in dependencies',
+      present: Boolean(slots.dependencies),
+      add: 'an osv-scanner.toml and the on-demand dependencies slot (examples/java/pleach.json); it sends dependency names to osv.dev',
+    },
+  ];
+  const missing = checks.filter((c) => !c.present);
+  console.log(`
+New project: stricter checks from docs/principles.md, cheap to turn on before there is code to fix.${
+    missing.length ? missing.map((c) => `\n  ${c.check}: add ${c.add}`).join('') : '\n  all present'
+  }`);
+}
