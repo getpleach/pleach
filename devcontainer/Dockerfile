@@ -55,10 +55,11 @@ RUN chmod 755 /usr/local/bin/init-firewall.sh /usr/local/bin/own-volumes.sh \
  && echo "node ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh, /usr/local/bin/own-volumes.sh" > /etc/sudoers.d/pleach-firewall \
  && chmod 0440 /etc/sudoers.d/pleach-firewall
 
+# npm 12 skips dependency install scripts unless allowed; Claude Code's postinstall fetches its binary (#73).
 RUN if [ -n "$AGENT" ]; then \
       test -f "/etc/pleach/agents/$AGENT.txt" || { echo "unknown AGENT $AGENT" >&2; exit 1; }; \
       cp "/etc/pleach/agents/$AGENT.txt" "/etc/pleach/allowlist.d/10-$AGENT.txt"; \
-      if [ "$AGENT" = claude-code ]; then npm install -g @anthropic-ai/claude-code@2.1.332; fi; \
+      if [ "$AGENT" = claude-code ]; then npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.332; fi; \
     fi
 
 USER node
