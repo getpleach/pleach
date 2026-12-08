@@ -17,7 +17,7 @@ Or work inside the [devcontainer](../devcontainer/README.md), which has every to
 From the project root:
 
 ```sh
-npx @getpleach/cli@beta init
+npx @getpleach/cli init
 ```
 
 It writes `pleach.json`, pinned to the exact Pleach version, and prints one line per slot:

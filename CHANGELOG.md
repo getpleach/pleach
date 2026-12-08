@@ -4,6 +4,14 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.1.0
+
+First release out of beta: `npx @getpleach/cli init` installs it without `@beta`. It is 0.x: a minor version may still break, and every breaking change is listed here.
+
+Upgrading, after moving the pin to this version:
+
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in. `pleach doctor` flags hooks still on the old version.
+
 - `pleach --help` starts with the name in plain ASCII and the version; no other output changes. The README shows the new logo (#95).
 - `pleach init --new`: for a new project, also lists the stricter checks of `docs/principles.md` it does not have yet (size limits, duplicated code, mutation testing, coverage minimums, known vulnerabilities), with what to add. It writes the same `pleach.json` as without it (#66).
 - Devcontainer: with `AGENT=claude-code`, Claude Code's install script is allowed explicitly, so the image keeps working when its Node version ships npm 12, which skips dependency install scripts unless allowed (#73).

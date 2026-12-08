@@ -1,6 +1,6 @@
 # Contributing to Pleach
 
-Thanks for helping. Pleach is in beta: bug reports from real projects are the most useful contribution right now.
+Thanks for helping. Pleach is young (0.x): bug reports from real projects are the most useful contribution right now.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through a private report, never a public issue: see [SECURITY.md](SECURITY.md).
 

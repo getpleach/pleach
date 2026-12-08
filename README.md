@@ -9,16 +9,16 @@
 
 **Pleach** is a framework for running coding agents in a trusted way. Trust does not come from the model: it comes from output that is cheap to verify.
 
-> ⚠️ Beta in progress: pre-releases are on npm as `@getpleach/cli@beta` (see [CHANGELOG](CHANGELOG.md) and the [v0.1 beta milestone](https://github.com/getpleach/pleach/milestone/1)).
+> Version 0.1: it works on Java/Maven and React/TypeScript projects, and is still 0.x, so a minor version may break (see the [CHANGELOG](CHANGELOG.md)). What comes next is in the [milestones](https://github.com/getpleach/pleach/milestones).
 
-## Try the beta
+## Getting started
 
 You need Node >= 22 and git, plus [gitleaks](https://github.com/gitleaks/gitleaks) and [Semgrep](https://semgrep.dev) (e.g. `brew install gitleaks semgrep`), and whatever your project builds with (JDK and Maven, or npm).
 
 From the root of a Maven or npm project in a git repository:
 
 ```sh
-npx @getpleach/cli@beta init
+npx @getpleach/cli init
 ```
 
 `init` writes `pleach.json`, pinned to the exact Pleach version, and prints the next commands with that version. It never changes other files. For each slot (format, static analysis, architecture rules, unit tests, secrets, SAST) it uses the tool your project already has; a slot with no tool is left `empty` with a hint on what to add, and `verify` fails until every slot runs. The samples in [`examples/`](examples) show a complete setup for Java (Spotless, Checkstyle, Error Prone, ArchUnit, JUnit) and React/TypeScript (Prettier, ESLint, tsc, dependency-cruiser, Vitest).
@@ -40,7 +40,7 @@ Add `.pleach/` (reports and `run.json`) to `.gitignore`. Optional:
 
 Step by step, with the extra files each binding needs and where to look when a slot fails: [Getting started](docs/getting-started.md). Which design principles become checks, and which stay in `AGENTS.md`: [Principles as checks](docs/principles.md).
 
-Found a bug or a confusing step? [Open an issue](https://github.com/getpleach/pleach/issues/new): that is the point of the beta.
+Found a bug or a confusing step? [Open an issue](https://github.com/getpleach/pleach/issues/new).
 
 ## Principles
 
