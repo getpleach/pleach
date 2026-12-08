@@ -4,6 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- Devcontainer: with `AGENT=claude-code`, Claude Code's install script is allowed explicitly, so the image keeps working when its Node version ships npm 12, which skips dependency install scripts unless allowed (#73).
+
 ## 0.1.0-beta.9
 
 Upgrading, after moving the pin to this version:
