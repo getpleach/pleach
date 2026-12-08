@@ -184,6 +184,14 @@ It shows how often the Stop hook sent the agent back, which slots fail and how l
 
 `install` warns if the project has no `AGENTS.md`. Agent instructions are part of the core: add one with the build and test commands and the project's rules.
 
+To notice when an agent has lost those instructions (a long session, a compacted context), add a canary: a line in `AGENTS.md` such as "End every commit message with the trailer `Pleach-Canary: heron`", a word of your own choosing, and the same in `pleach.json`:
+
+```json
+"canary": { "trailer": "Pleach-Canary", "value": "heron" }
+```
+
+`verify` then warns about the branch's commits without it (`pre-push`, CI and the Stop hook see them; `pre-commit` runs before the message exists). It is a warning, never a failure: humans committing on the branch add the trailer too, or ignore the warning for their commits.
+
 ## 7. CI
 
 Run the same `verify` in CI ("one verify, everywhere"). A GitHub Actions job for a Maven project, adapted from this repo's own [`ci.yml`](../.github/workflows/ci.yml) (pin the actions by commit SHA there):

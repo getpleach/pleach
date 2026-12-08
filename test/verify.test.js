@@ -243,6 +243,37 @@ test('warns about deleted test files, committed or not, without changing the res
   assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);
 });
 
+test('warns about commits without the canary trailer, without changing the result (#98)', () => {
+  const dir = project();
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'));
+  config.canary = { trailer: 'Pleach-Canary', value: 'heron' };
+  fs.writeFileSync(path.join(dir, 'pleach.json'), JSON.stringify(config));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
+  git('commit', '-qam', 'config');
+  const base = git('rev-parse', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/main', base);
+  const commit = (msg) => {
+    git('commit', '-q', '--allow-empty', '-m', msg);
+    return git('rev-parse', 'HEAD');
+  };
+  commit('kept\n\npleach-canary: heron'); // git matches trailer names in any case
+  const missing = commit('lost');
+  const wrong = commit('guessed\n\nPleach-Canary: owl');
+  commit('both\n\nPleach-Canary: owl\nPleach-Canary: heron ');
+  const env = { ...process.env, GITHUB_BASE_REF: '', GITHUB_ACTIONS: '' };
+  const r = spawnSync('node', [VERIFY], { cwd: dir, encoding: 'utf8', env });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const run = JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/run.json'), 'utf8'));
+  assert.deepStrictEqual(run.canary, { base, trailer: 'Pleach-Canary', commits: [{ commit: wrong, subject: 'guessed' }, { commit: missing, subject: 'lost' }] });
+  assert.match(r.stdout, /warning: commits since [0-9a-f]{7} without the Pleach-Canary trailer AGENTS\.md asks for \(instructions lost\?\):\n {2}[0-9a-f]{7} {2}guessed\n {2}[0-9a-f]{7} {2}lost\n/);
+  assert.doesNotMatch(r.stdout, /heron/);
+
+  for (const canary of [{ trailer: 'Pleach-Canary' }, { trailer: 'a,b', value: 'x' }, { trailer: 'T', value: ' ' }]) {
+    fs.writeFileSync(path.join(dir, 'pleach.json'), JSON.stringify({ ...config, canary }));
+    assert.strictEqual(verify(dir).code, 2, JSON.stringify(canary));
+  }
+});
+
 // A local npm registry and Maven repository: the tests never reach the real ones.
 // Paths: /npm/<name> (time.created from `created`, 404 when absent), /maven/<group>/<artifact>/maven-metadata.xml.
 async function fakeRegistry(npm, maven) {
