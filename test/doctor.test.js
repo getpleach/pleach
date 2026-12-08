@@ -39,11 +39,31 @@ test('doctor: the canary in pleach.json must be the one AGENTS.md asks for (#98)
   assert.strictEqual(r.status, 0, r.stdout);
   assert.match(r.stdout, /ok {2}canary {14}Pleach-Canary trailer, asked for in AGENTS\.md/);
 
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n\nEnd every commit message with `Pleach-Canary: owl`.\n');
-  const typo = doctor(dir);
-  assert.strictEqual(typo.status, 1);
-  assert.match(typo.stdout, /!! {2}canary {14}AGENTS\.md does not ask for the Pleach-Canary trailer with the value in pleach\.json/);
-  assert.doesNotMatch(typo.stdout, /heron/);
+  // git, and so verify, match the trailer's name in any case.
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'End with the trailer\npleach-canary: heron\n');
+  assert.strictEqual(doctor(dir).status, 0);
+
+  // Near misses verify would not accept: another value, a longer one, another trailer, another case of the value.
+  for (const line of ['Pleach-Canary: owl', '`Pleach-Canary: herons`', 'X-Pleach-Canary: heron', 'Pleach-Canary: Heron']) {
+    fs.writeFileSync(path.join(dir, 'AGENTS.md'), `End every commit message with ${line}.\n`);
+    const typo = doctor(dir);
+    assert.strictEqual(typo.status, 1, line);
+    assert.match(typo.stdout, /!! {2}canary {14}AGENTS\.md: no line asks for the Pleach-Canary trailer with the value in pleach\.json/, line);
+  }
+  assert.doesNotMatch(doctor(dir).stdout.replace(/Heron/g, ''), /heron/i, 'doctor does not print the value');
+
+  // A project in a subdirectory: the instruction may be in the repository's AGENTS.md.
+  const app = path.join(dir, 'app');
+  fs.mkdirSync(app);
+  fs.copyFileSync(path.join(dir, 'pleach.json'), path.join(app, 'pleach.json'));
+  fs.writeFileSync(path.join(app, 'AGENTS.md'), '# App\n');
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'Pleach-Canary: heron\n');
+  assert.match(doctor(app).stdout, /ok {2}canary {14}Pleach-Canary trailer, asked for in \.\.\/AGENTS\.md/);
+
+  // With no AGENTS.md, the missing file is counted once.
+  fs.rmSync(path.join(app, 'AGENTS.md'));
+  fs.rmSync(path.join(dir, 'AGENTS.md'));
+  assert.doesNotMatch(doctor(dir).stdout, /canary/);
 });
 
 test('doctor: lists what stops verify', () => {
