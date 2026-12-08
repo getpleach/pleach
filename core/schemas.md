@@ -32,6 +32,8 @@ File: `pleach.json` at the project root. JSON, so `verify` reads it with no pars
 }
 ```
 
+Optional `"canary": { "trailer": "Pleach-Canary", "value": "heron" }` names a commit trailer that `AGENTS.md` asks for, with its value: `verify` warns about commits that lack it (see `canary` below).
+
 Optional `"pleach": "x.y.z"` pins the Pleach version: `verify` refuses to run with any other, and `pleach install` writes hooks that run `npx @getpleach/cli@x.y.z`.
 
 Rules the schema enforces:
@@ -86,7 +88,8 @@ Rules `verify` guarantees (not expressible in the schema):
 - `deletedTests` lists the test files (`src/test/`, `__tests__/`, `*.test.*`, `*.spec.*`) deleted since `base`, committed or not. It is a warning and never changes the result. `base` is where the branch left `origin/$GITHUB_BASE_REF`, `origin/HEAD`, `origin/main` or `origin/master` (the first one found), otherwise `HEAD`: then only uncommitted deletions show. In CI, fetch the history (`fetch-depth: 0` with `actions/checkout`). A test moved without `git add` counts as deleted.
 - `newDependencies` lists the direct dependencies added since the same `base`, committed or not, for the project's `bindings`. It is a warning and never changes the result. Java: every `groupId:artifactId` in a `pom.xml` (dependencies, plugins, parent, annotation processors), without resolving properties. React: the dependency fields of `package.json`; one that moves from the registry to git, a URL, a path or an alias is new. Version changes, lockfiles, transitive dependencies, npm `overrides` and Maven `<repository>` entries are not looked at.
 - Each new dependency's `registry` says what its registry answered (slopsquatting): `found`, `missing` (not there: a made-up name?), `recent` (npm: first published less than 30 days ago, `firstPublished`), or `unchecked` with a `reason` (not from a registry, no answer in 5 s, an error status). It never changes the result either. The registry is the one the package manager would use: npm's from `.npmrc` (the user's, then the project's, a scope's own first) or `npm_config_registry`, otherwise registry.npmjs.org; Maven's is the mirror of `central` in `~/.m2/settings.xml`, otherwise Maven Central. Only the names of new dependencies are sent, and only when there are some.
-- In the text output on GitHub Actions (`GITHUB_ACTIONS=true`), both warnings are `::warning::` annotations, shown on the run's page.
+- `canary` is there only when the config sets `canary`. It lists the commits between the same `base` and `HEAD`, merges left out, with no `trailer` trailer of exactly `value` (the name in any case, the value trimmed): an agent that lost its instructions stops adding it. A detector, not a prevention: a warning that never changes the result. The text output names the trailer, not its value. Uncommitted work has no message yet, so the `pre-commit` hook cannot see it; `pre-push`, CI and the agent Stop hooks do, once the commit is made. With no remote branch to compare with, `base` is `HEAD` and no commit is checked. It needs git 2.24 or later; when `git log` fails or git is older, `canary` has a `reason`, no commits, and the text output says it was not checked.
+- In the text output on GitHub Actions (`GITHUB_ACTIONS=true`), the warnings are `::warning::` annotations, shown on the run's page.
 - `context` is optional: a run triggered by a git hook with no agent is still a complete run.
 - `verify` writes `context.trigger`: `PLEACH_TRIGGER` when set (one of the schema's values; anything else is exit `2`), `ci` when `CI` is set and not `false`, otherwise `manual`. The installed hooks set `pre-commit`, `pre-push` and `agent`. The other `context` fields are not written yet.
 

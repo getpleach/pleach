@@ -194,7 +194,7 @@ Start with a **rule-based policy**; add a model (e.g. Jev) only for the grey zon
 - Fresh contexts: one task per session; subagents for exploration and review.
 - Hand-off files (`plan.md`, `progress.md`) allow restarting from zero without losing state.
 - Explicit thresholds (iterations, context usage) to stop and restart from the hand-off.
-- Canary (detector, not prevention): make it deterministic, e.g. a required commit trailer checked by `verify`.
+- Canary (detector, not prevention): a commit trailer with a fixed value, asked for in `AGENTS.md` and set in `pleach.json`; `verify` warns about commits since the branch's base without it (#98, `core/schemas.md`).
 
 ## 12. Evals — by design
 

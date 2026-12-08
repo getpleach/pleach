@@ -88,6 +88,13 @@ function loadConfig(file) {
       throw new ConfigError(`${where}: changedOnly must be a command, on a native or generic slot`);
     }
   }
+  const { canary } = config;
+  // The trailer's name goes into a git format string: letters, digits and '-' only, as git's own trailers.
+  // The value has no surrounding space: commits' values are trimmed before the comparison.
+  const ok = (re, s) => typeof s === 'string' && re.test(s);
+  if (canary !== undefined && !(ok(/^[A-Za-z0-9-]+$/, canary?.trailer) && ok(/^\S([^\n\r]*\S)?$/, canary.value))) {
+    throw new ConfigError(`canary needs a trailer (letters, digits, '-') and a value on one line, with no surrounding space`);
+  }
   return config;
 }
 
@@ -146,6 +153,20 @@ function deletedTests(root, base) {
   // -M: a moved test is not a deleted one (once git knows the new file).
   const r = spawnSync('git', ['diff', '-z', '--name-only', '--relative', '--diff-filter=D', '-M', base], { cwd: root, encoding: 'utf8' });
   return { base, files: (r.stdout ?? '').split('\0').filter((f) => TEST_FILE.test(f)) };
+}
+
+// Commits since the branch's base without the trailer AGENTS.md asks for, with its value (#98): an agent that
+// lost its instructions stops adding it. A detector, not a prevention: a warning. Merge commits are not looked at.
+// One line per commit, fields split by NUL: neither a subject nor an (unfolded) trailer value can hold either.
+// A failed git log, or a git older than 2.24 that prints the placeholder as is, is "not checked", never an all-clear.
+function canaryCheck(root, base, { trailer, value }) {
+  const r = spawnSync('git', ['log', '--no-merges', `--format=%H%x00%s%x00%(trailers:key=${trailer},valueonly,separator=%x00)`, `${base}..HEAD`], { cwd: root, encoding: 'utf8', maxBuffer: Infinity });
+  const records = (r.stdout ?? '').split('\n').filter(Boolean).map((c) => c.split('\0'));
+  if (r.status !== 0 || records.some(([, , ...values]) => values.some((v) => v.startsWith('%(trailers')))) {
+    return { base, trailer, commits: [], reason: r.status !== 0 ? 'git log failed' : 'git too old (needs 2.24)' };
+  }
+  const commits = records.filter(([, , ...values]) => !values.some((v) => v.trim() === value)).map(([commit, subject]) => ({ commit, subject }));
+  return { base, trailer, commits };
 }
 
 // GET for the bindings' lookups; text is null when the body passes REGISTRY_MAX_BYTES or the answer is not a 200.
@@ -278,6 +299,9 @@ function printText(run, root) {
   const { deletedTests: { base, files }, newDependencies: { packages } } = run;
   if (files.length) printWarning(`test files deleted since ${base.slice(0, 7)}`, files);
   if (packages.length) printWarning(`new dependencies since ${base.slice(0, 7)} (a human decides on each)`, packages.map((p) => `${p.manifest}  ${p.name}${registryNote(p.registry)}`));
+  // The value is not printed: whoever lost it should read AGENTS.md again.
+  if (run.canary?.reason) printWarning(`canary not checked`, [run.canary.reason]);
+  if (run.canary?.commits.length) printWarning(`commits since ${base.slice(0, 7)} without the ${run.canary.trailer} trailer AGENTS.md asks for (instructions lost?)`, run.canary.commits.map((c) => `${c.commit.slice(0, 7)}  ${c.subject}`));
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
 
@@ -374,6 +398,7 @@ async function main() {
     slots,
     deletedTests: deletedTests(root, base),
     newDependencies: await newDependencies(root, base, config.bindings),
+    ...(config.canary && { canary: canaryCheck(root, base, config.canary) }),
     result: { outcome, exitCode: EXIT[outcome] },
   };
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');

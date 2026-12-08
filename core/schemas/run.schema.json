@@ -116,6 +116,29 @@
         }
       }
     },
+    "canary": {
+      "description": "Present when the config sets canary: commits since the branch's base without its trailer and value. A warning: it does not decide the result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "trailer", "commits"],
+      "properties": {
+        "base": { "description": "The commit compared with.", "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+        "trailer": { "type": "string" },
+        "reason": { "description": "Why the commits were not checked (git log failed, git older than 2.24); commits is then empty.", "type": "string" },
+        "commits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["commit", "subject"],
+            "properties": {
+              "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+              "subject": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "result": {
       "type": "object",
       "additionalProperties": false,
