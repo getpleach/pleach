@@ -18,9 +18,22 @@ const COMMANDS = {
   'claude-stop-hook': path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js'),
 };
 
-const HELP = `pleach ${version}
+const NAME = `pleach ${version}`;
+const TAGLINE = 'A framework for running coding agents in a trusted way.';
+// The name in plain ASCII on a ground line, with the version. Only --help prints it.
+const BANNER = [
+  '        _                 _',
+  '  _ __ | | ___  __ _  ___| |__',
+  " | '_ \\| |/ _ \\/ _` |/ __| '_ \\",
+  ' | |_) | |  __/ (_| | (__| | | |',
+  ' | .__/|_|\\___|\\__,_|\\___|_| |_|',
+  '=|_|==============================',
+  ` :: Pleach ::${`(v${version})`.padStart(21)}`,
+].join('\n');
 
-A framework for running coding agents in a trusted way.
+const HELP = `${NAME}
+
+${TAGLINE}
 
 Usage:
   pleach init [--binding java|react] [--new] [dir]
@@ -48,7 +61,7 @@ const [command, ...args] = process.argv.slice(2);
 if (command === '--version' || command === '-v') {
   console.log(version);
 } else if (!command || command === '--help' || command === '-h') {
-  console.log(HELP);
+  console.log(`${BANNER}\n\n${HELP.slice(HELP.indexOf(TAGLINE))}`);
 } else if (COMMANDS[command]) {
   const run = spawnSync(process.execPath, [COMMANDS[command], ...args], { stdio: 'inherit' });
   process.exitCode = run.status ?? 2;

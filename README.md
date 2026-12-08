@@ -1,4 +1,9 @@
-# Pleach
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img alt="Pleach" src="brand/logo.svg" width="330">
+  </picture>
+</h1>
 
 > *Pleaching*: the gardening technique of weaving branches along a frame so a plant grows only in the shape you intend.
 
