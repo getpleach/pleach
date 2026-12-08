@@ -10,7 +10,7 @@ Include what you found, how to reproduce it, and the version (`npx @getpleach/cl
 
 ## Supported versions
 
-Pleach is in beta. Only the latest release on the `beta` dist-tag gets fixes.
+Pleach is 0.x. Only the latest release (the `latest` dist-tag on npm) gets fixes.
 
 ## In scope
 
