@@ -44,8 +44,10 @@ const agentsFiles = () => {
 };
 const shown = (f) => path.relative(fs.realpathSync(project), fs.realpathSync(f)) || f;
 // Every AGENTS.md read once, up front: its text, or the error code (a directory, no permission) that keeps agents out.
+// Only a regular file is read: reading a named pipe would wait for a writer, and doctor would hang.
 const agents = agentsFiles().map((file) => {
   try {
+    if (!fs.statSync(file).isFile()) return { file, error: 'not a regular file' };
     return { file, text: fs.readFileSync(file, 'utf8') };
   } catch (e) {
     return { file, error: e.code ?? e.message };
@@ -121,6 +123,7 @@ function slots() {
   // Matched as verify matches it: the trailer's name in any case (as git does), the value exactly, each a whole word.
   // Only the readable AGENTS.md: environment() has already counted a missing or unreadable one.
   const readable = agents.filter((a) => !a.error);
+  if (config.canary && agents.length && !readable.length) info(`canary              not checked: no AGENTS.md can be read`);
   if (config.canary && readable.length) {
     const { trailer, value } = config.canary;
     const anyCase = [...trailer].map((c) => (/[a-z]/i.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c)).join('');

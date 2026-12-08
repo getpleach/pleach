@@ -68,25 +68,40 @@ test('doctor: the canary in pleach.json must be the one AGENTS.md asks for (#98)
   // An unreadable AGENTS.md (here a directory) is one problem, reported once, with its path once.
   fs.mkdirSync(path.join(dir, 'AGENTS.md'));
   const unreadable = doctor(dir);
-  assert.match(unreadable.stdout, /!! {2}AGENTS\.md: cannot be read \(EISDIR\), so agents miss its instructions\n/);
-  assert.doesNotMatch(unreadable.stdout, /canary/);
+  assert.match(unreadable.stdout, /!! {2}AGENTS\.md: cannot be read \(not a regular file\), so agents miss its instructions\n/);
+  assert.match(unreadable.stdout, /-- {2}canary {14}not checked: no AGENTS\.md can be read/);
   assert.match(unreadable.stdout, /1 to fix \(exit 1\)/);
 
-  // A readable AGENTS.md without the canary is still reported beside an unreadable one, whichever comes first.
+  // A readable AGENTS.md without the canary is still reported beside an unreadable one, in either order.
   fs.writeFileSync(path.join(app, 'AGENTS.md'), 'Pleach-Canary: owl\n');
   const both = doctor(app);
-  assert.match(both.stdout, /!! {2}\.\.\/AGENTS\.md: cannot be read \(EISDIR\)/);
+  assert.match(both.stdout, /!! {2}\.\.\/AGENTS\.md: cannot be read \(not a regular file\)/);
   assert.match(both.stdout, /!! {2}canary {14}AGENTS\.md: no line asks for the Pleach-Canary trailer/);
   assert.match(both.stdout, /2 to fix \(exit 1\)/);
+  fs.rmSync(path.join(dir, 'AGENTS.md'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), 'Pleach-Canary: owl\n');
+  fs.rmSync(path.join(app, 'AGENTS.md'));
+  fs.mkdirSync(path.join(app, 'AGENTS.md'));
+  const reversed = doctor(app);
+  assert.match(reversed.stdout, /!! {2}AGENTS\.md: cannot be read \(not a regular file\)/);
+  assert.match(reversed.stdout, /!! {2}canary {14}\.\.\/AGENTS\.md: no line asks for the Pleach-Canary trailer/);
+  assert.match(reversed.stdout, /2 to fix \(exit 1\)/);
 });
 
-test('doctor: an unreadable AGENTS.md is a problem, with or without a canary', () => {
+test('doctor: an unreadable AGENTS.md is a problem without a canary too, and a named pipe does not hang it', () => {
   const dir = project();
   assert.strictEqual(install(dir).status, 0);
   fs.mkdirSync(path.join(dir, 'AGENTS.md'));
   const r = doctor(dir);
   assert.strictEqual(r.status, 1);
-  assert.match(r.stdout, /!! {2}AGENTS\.md: cannot be read \(EISDIR\)/);
+  assert.match(r.stdout, /!! {2}AGENTS\.md: cannot be read \(not a regular file\)/);
+  assert.doesNotMatch(r.stdout, /canary/);
+
+  fs.rmSync(path.join(dir, 'AGENTS.md'), { recursive: true });
+  if (spawnSync('mkfifo', [path.join(dir, 'AGENTS.md')]).status !== 0) return; // no mkfifo here
+  const fifo = spawnSync('node', [path.join(ROOT, 'bin', 'pleach.js'), 'doctor', dir], { encoding: 'utf8', timeout: 10000 });
+  assert.strictEqual(fifo.signal, null, 'doctor hung on a named pipe');
+  assert.match(fifo.stdout, /!! {2}AGENTS\.md: cannot be read \(not a regular file\)/);
 });
 
 test('doctor: lists what stops verify', () => {
