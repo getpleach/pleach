@@ -97,6 +97,14 @@ test('doctor: an unreadable AGENTS.md is a problem without a canary too, and a n
   assert.match(r.stdout, /!! {2}AGENTS\.md: cannot be read \(not a regular file\)/);
   assert.doesNotMatch(r.stdout, /canary/);
 
+  // An AGENTS.md that links to another file is shown by its own name.
+  fs.rmSync(path.join(dir, 'AGENTS.md'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# Agents\n');
+  fs.symlinkSync('CLAUDE.md', path.join(dir, 'AGENTS.md'));
+  const linked = doctor(dir);
+  assert.strictEqual(linked.status, 0, linked.stdout);
+  assert.match(linked.stdout, /ok {2}AGENTS\.md\n/);
+
   fs.rmSync(path.join(dir, 'AGENTS.md'), { recursive: true });
   if (spawnSync('mkfifo', [path.join(dir, 'AGENTS.md')]).status !== 0) return; // no mkfifo here
   const fifo = spawnSync('node', [path.join(ROOT, 'bin', 'pleach.js'), 'doctor', dir], { encoding: 'utf8', timeout: 10000 });

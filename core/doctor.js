@@ -42,13 +42,20 @@ const agentsFiles = () => {
   const found = [project, git('rev-parse', '--show-toplevel')].filter(Boolean).map((d) => path.join(d, 'AGENTS.md')).filter((f) => fs.existsSync(f));
   return found.filter((f, i) => found.findIndex((g) => fs.realpathSync(g) === fs.realpathSync(f)) === i);
 };
-const shown = (f) => path.relative(fs.realpathSync(project), fs.realpathSync(f)) || f;
+// Only the folder is resolved: an AGENTS.md that links to CLAUDE.md is still shown as AGENTS.md.
+const shown = (f) => path.relative(fs.realpathSync(project), path.join(fs.realpathSync(path.dirname(f)), path.basename(f))) || f;
 // Every AGENTS.md read once, up front: its text, or the error code (a directory, no permission) that keeps agents out.
-// Only a regular file is read: reading a named pipe would wait for a writer, and doctor would hang.
+// Only a regular file is read: reading a named pipe would wait for a writer, and doctor would hang. Opened without
+// blocking and checked on that same descriptor, so a file swapped for a pipe in between is not read either.
 const agents = agentsFiles().map((file) => {
   try {
-    if (!fs.statSync(file).isFile()) return { file, error: 'not a regular file' };
-    return { file, text: fs.readFileSync(file, 'utf8') };
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
+    try {
+      if (!fs.fstatSync(fd).isFile()) return { file, error: 'not a regular file' };
+      return { file, text: fs.readFileSync(fd, 'utf8') };
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch (e) {
     return { file, error: e.code ?? e.message };
   }
