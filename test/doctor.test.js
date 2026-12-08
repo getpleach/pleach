@@ -64,6 +64,13 @@ test('doctor: the canary in pleach.json must be the one AGENTS.md asks for (#98)
   fs.rmSync(path.join(app, 'AGENTS.md'));
   fs.rmSync(path.join(dir, 'AGENTS.md'));
   assert.doesNotMatch(doctor(dir).stdout, /canary/);
+
+  // An unreadable AGENTS.md (here a directory) is one problem, not also "no line asks".
+  fs.mkdirSync(path.join(dir, 'AGENTS.md'));
+  const unreadable = doctor(dir);
+  assert.match(unreadable.stdout, /!! {2}canary {14}cannot read AGENTS\.md: EISDIR/);
+  assert.doesNotMatch(unreadable.stdout, /no line asks/);
+  assert.match(unreadable.stdout, /1 to fix \(exit 1\)/);
 });
 
 test('doctor: lists what stops verify', () => {

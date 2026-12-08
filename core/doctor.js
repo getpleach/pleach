@@ -119,16 +119,19 @@ function slots() {
     const { trailer, value } = config.canary;
     const anyCase = [...trailer].map((c) => (/[a-z]/i.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c)).join('');
     const asked = new RegExp(`(^|[^A-Za-z0-9-])${anyCase}:[ \\t]*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s\`'".,;:)])`, 'm');
+    const unreadable = [];
     const found = files.find((f) => {
       try {
         return asked.test(fs.readFileSync(f, 'utf8'));
       } catch (e) {
-        bad(`canary              cannot read ${shown(f)}: ${e.message}`);
+        unreadable.push(`${shown(f)}: ${e.message}`);
         return false;
       }
     });
+    // An unreadable file is one problem: the instruction may be in it, so "no line asks" would count it twice.
+    for (const u of unreadable) bad(`canary              cannot read ${u}`);
     if (found) ok(`canary              ${trailer} trailer, asked for in ${shown(found)}`);
-    else bad(`canary              ${files.map(shown).join(', ')}: no line asks for the ${trailer} trailer with the value in pleach.json: verify would flag every commit`);
+    else if (!unreadable.length) bad(`canary              ${files.map(shown).join(', ')}: no line asks for the ${trailer} trailer with the value in pleach.json: verify would flag every commit`);
   }
   const ignored = spawnSync('git', ['check-ignore', '-q', `${reportsDir}/`], { cwd: project }).status === 0;
   if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);
