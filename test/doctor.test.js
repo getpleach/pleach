@@ -30,6 +30,22 @@ test('doctor: a ready project has nothing to fix, and doctor runs no slot', () =
   assert.ok(!fs.existsSync(path.join(dir, '.pleach')), 'doctor must not run slots or write reports');
 });
 
+test('doctor: the canary in pleach.json must be the one AGENTS.md asks for (#98)', () => {
+  const dir = project();
+  assert.strictEqual(install(dir).status, 0);
+  config(dir, (c) => (c.canary = { trailer: 'Pleach-Canary', value: 'heron' }));
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n\nEnd every commit message with `Pleach-Canary: heron`.\n');
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /ok {2}canary {14}Pleach-Canary trailer, asked for in AGENTS\.md/);
+
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n\nEnd every commit message with `Pleach-Canary: owl`.\n');
+  const typo = doctor(dir);
+  assert.strictEqual(typo.status, 1);
+  assert.match(typo.stdout, /!! {2}canary {14}AGENTS\.md does not ask for the Pleach-Canary trailer with the value in pleach\.json/);
+  assert.doesNotMatch(typo.stdout, /heron/);
+});
+
 test('doctor: lists what stops verify', () => {
   const dir = project({ format: { status: 'empty' }, sast: { status: 'generic', command: 'no-such-tool-xyz scan', report: { format: 'sarif' } } });
   fs.writeFileSync(path.join(dir, '.gitignore'), '');

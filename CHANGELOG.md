@@ -5,7 +5,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 ## Unreleased
 
 - `verify` looks each new dependency up in its registry and marks it in the warning and in `run.json` (`registry`) when it is not found there, or, on npm, was first published less than 30 days ago: a name an agent made up, which someone may have registered (slopsquatting). It asks the registry the package manager would use (npm's `.npmrc` and `npm_config_registry`, the mirror of `central` in `~/.m2/settings.xml`), sends only the names of new dependencies, and says "not checked" when there is no answer in 5 seconds. It never changes the result (#99).
-- `verify` checks a canary: with `"canary": { "trailer": "Pleach-Canary", "value": "heron" }` in `pleach.json`, and an instruction in `AGENTS.md` to end every commit message with `Pleach-Canary: heron`, it warns about the commits since the branch's base that lack it, a sign the agent lost its instructions, and lists them in `run.json` (`canary`). A detector, not a prevention: it never changes the result (#98).
+- `verify` checks a canary: with `"canary": { "trailer": "Pleach-Canary", "value": "heron" }` in `pleach.json`, and an instruction in `AGENTS.md` to end every commit message with `Pleach-Canary: heron`, it warns about the commits since the branch's base that lack it, a sign the agent lost its instructions, and lists them in `run.json` (`canary`). A detector, not a prevention: it never changes the result. `pleach doctor` checks that `AGENTS.md` holds the same `<trailer>: <value>` (#98).
 ## 0.1.0
 
 First release out of beta: `npx @getpleach/cli init` installs it without `@beta`. It is 0.x: a minor version may still break, and every breaking change is listed here.

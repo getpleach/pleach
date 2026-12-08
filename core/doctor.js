@@ -36,6 +36,9 @@ function toolFound(command) {
   return spawnSync('sh', ['-c', 'command -v "$1"', 'sh', tool], { stdio: 'ignore' }).status === 0;
 }
 
+// Agents read AGENTS.md at the repository root; a project in a subdirectory may have its own.
+const agentsFile = () => [project, git('rev-parse', '--show-toplevel')].filter(Boolean).map((d) => path.join(d, 'AGENTS.md')).find((f) => fs.existsSync(f));
+
 function environment() {
   console.log('Environment');
   const major = Number(process.versions.node.split('.')[0]);
@@ -46,8 +49,7 @@ function environment() {
   } catch (e) {
     bad(e.message);
   }
-  // Agents read AGENTS.md at the repository root; a project in a subdirectory may have its own.
-  const agents = [project, git('rev-parse', '--show-toplevel')].filter(Boolean).map((d) => path.join(d, 'AGENTS.md')).find((f) => fs.existsSync(f));
+  const agents = agentsFile();
   if (agents) ok(path.relative(project, agents) || 'AGENTS.md');
   else bad('no AGENTS.md: agent instructions are part of the core');
   // shortcut: recognises Pleach's own devcontainer by its firewall script; other sandboxes show as "no".
@@ -102,6 +104,14 @@ function slots() {
     if (hints[name]) problemsHere.push(hints[name]);
     if (problemsHere.length) bad(`${line}${problemsHere.join('; ')}`);
     else ok(`${line}${tool}${slot.run === 'on-demand' ? ` (on demand: verify --slot ${name})` : ''}`);
+  }
+  // The canary lives in two hand-written copies: a typo in either makes verify flag every commit (#98).
+  // shortcut: looks for the exact text "<trailer>: <value>", as getting-started.md writes it.
+  if (config.canary) {
+    const agents = agentsFile();
+    const { trailer, value } = config.canary;
+    if (agents && fs.readFileSync(agents, 'utf8').includes(`${trailer}: ${value}`)) ok(`canary              ${trailer} trailer, asked for in ${path.relative(project, agents)}`);
+    else bad(`canary              ${agents ? path.relative(project, agents) : 'AGENTS.md'} does not ask for the ${trailer} trailer with the value in pleach.json: verify would flag every commit`);
   }
   const ignored = spawnSync('git', ['check-ignore', '-q', `${reportsDir}/`], { cwd: project }).status === 0;
   if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);
