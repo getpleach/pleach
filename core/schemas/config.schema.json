@@ -34,7 +34,7 @@
       "required": ["trailer", "value"],
       "properties": {
         "trailer": { "description": "The trailer's name, e.g. Pleach-Canary.", "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
-        "value": { "description": "The value the trailer must have; written only in pleach.json and AGENTS.md.", "type": "string", "pattern": "^[^\\n]*\\S[^\\n]*$" }
+        "value": { "description": "The value the trailer must have; written only in pleach.json and AGENTS.md.", "type": "string", "pattern": "^\\S([^\\n\\r]*\\S)?$" }
       }
     },
     "slots": {
