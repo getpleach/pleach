@@ -190,7 +190,7 @@ To notice when an agent has lost those instructions (a long session, a compacted
 "canary": { "trailer": "Pleach-Canary", "value": "heron" }
 ```
 
-`verify` then warns about the branch's commits without it (`pre-push`, CI and the Stop hook see them; `pre-commit` runs before the message exists). It is a warning, never a failure: humans committing on the branch add the trailer too, or ignore the warning for their commits.
+`pleach doctor` checks that `AGENTS.md` asks for exactly that trailer and value (`Pleach-Canary: heron`): a typo in either copy would flag every commit. `verify` then warns about the branch's commits without it (`pre-push`, CI and the Stop hook see them; `pre-commit` runs before the message exists). It is a warning, never a failure: humans committing on the branch add the trailer too, or ignore the warning for their commits.
 
 ## 7. CI
 
