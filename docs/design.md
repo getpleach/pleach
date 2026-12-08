@@ -245,19 +245,21 @@ LLM-as-judge: secondary signal only, with a rubric, calibrated against human lab
 
 ## 15. Open questions
 
-- Config file format and name (`pleach.yaml`?) and its schema.
-- Exact `run.json` schema (shared by `verify`, benchmark and decision layer).
-- Whether `@getpleach/cli` should be the real CLI language (Node) or a thin launcher.
+Settled: the project config is `pleach.json` and, with `run.json`, has a JSON Schema in `core/schemas/` (`core/schemas.md`); `@getpleach/cli` is the real CLI, in Node (#11).
+
+Still open, each tracked by an issue:
+
+- Whether Gherkin specs pay off over the core checks alone (core-only vs core + Gherkin): the first benchmark answers it (#8). The `executable-spec` slot ships in v0.2 regardless (#97).
+- Whether the decision layer should route changes on its own: it starts rule-based, in shadow mode, logging agreement with human decisions (#107).
 
 ## 16. Suggested next steps
 
-1. Add `AGENTS.md` (+ `CLAUDE.md` importing it) for this repo itself — dogfooding.
-2. Write `core/slots.md`: slot list, contract, status values.
-3. Define the `run.json` and config schemas.
-4. Implement `verify` as a script for a tiny Java sample and a tiny React sample (two bindings from day one).
-5. Devcontainer with network allowlist and read-only protected paths.
-6. Claude Code adapter (hook running `verify` after edits) and `null` adapter.
-7. First benchmark: 3–5 small tasks with hidden tests; run core-only vs core + Gherkin.
+The first steps (`AGENTS.md`, `core/slots.md`, the config and `run.json` schemas, `verify` on a Java and a React sample, the devcontainer, the Claude Code and `null` adapters) are done. The work left is tracked in [milestones](https://github.com/getpleach/pleach/milestones):
+
+1. **v0.1.0** — a Java or React/TS project installs Pleach from npm and gets `verify` in git hooks, CI and the devcontainer, without reading Pleach source.
+2. **v0.2** — new checks in `verify` that do not depend on the benchmark: canary trailer (#98), slopsquatting (#99), CODEOWNERS on gates (#100), `executable-spec` (#97).
+3. **v0.3** — distribution: Copier template (#101), native packages (#102), Claude Code plugin (#103).
+4. **Later** — research, or work that depends on the first benchmark (#8): holdout tests (#104), hand-off files (#105), upgrades that rerun the benchmark (#106), decision layer (#107), code graph (#108), domain DSLs (#109), property-based testing (#69).
 
 ## 17. References
 
