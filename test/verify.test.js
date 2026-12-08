@@ -3,7 +3,9 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const http = require('node:http');
+const os = require('node:os');
+const { execFileSync, spawnSync, spawn } = require('node:child_process');
 const { CORE, slot, project } = require('./helpers');
 
 const VERIFY = path.join(__dirname, '..', 'core', 'verify.js');
@@ -241,8 +243,39 @@ test('warns about deleted test files, committed or not, without changing the res
   assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);
 });
 
-test('warns about new direct dependencies without changing the result (#84)', () => {
+// A local npm registry and Maven repository: the tests never reach the real ones.
+// Paths: /npm/<name> (time.created from `created`, 404 when absent), /maven/<group>/<artifact>/maven-metadata.xml.
+async function fakeRegistry(npm, maven) {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent(req.url);
+    const npmName = url.startsWith('/npm/') && url.slice(5);
+    const found = npmName ? npm[npmName] : maven.some((a) => url === `/maven/${a.replace(':', '/').replace(/\./g, '/')}/maven-metadata.xml`);
+    if (!found) return res.writeHead(404).end();
+    res.writeHead(200).end(npmName ? JSON.stringify({ time: { created: found } }) : '<metadata/>');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, url: `http://127.0.0.1:${server.address().port}` };
+}
+
+// verify asks the registry, so the test serves it while verify runs: no spawnSync here.
+function verifyAsync(dir, env) {
+  return new Promise((resolve) => {
+    const child = spawn('node', [VERIFY], { cwd: dir, env: { ...process.env, ...env } });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => (stdout += d));
+    child.stderr.on('data', (d) => (stderr += d));
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+test('warns about new direct dependencies without changing the result, and looks each up in its registry (#84, #99)', async () => {
   const dir = project();
+  const created = { other: new Date(Date.now() - 3 * 864e5).toISOString(), 'left-pad': '2014-03-14T09:09:20.762Z' };
+  const { server, url } = await fakeRegistry(created, ['g:new']);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pleach-home-'));
+  fs.mkdirSync(path.join(home, '.m2'));
+  fs.writeFileSync(path.join(home, '.m2', 'settings.xml'), `<settings><mirrors><mirror><mirrorOf>central</mirrorOf><url>${url}/maven</url></mirror></mirrors></settings>`);
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
   const write = (file, content) => {
     fs.mkdirSync(path.join(dir, path.dirname(file)), { recursive: true });
@@ -257,29 +290,40 @@ test('warns about new direct dependencies without changing the result (#84)', ()
   git('commit', '-qm', 'base');
   const base = git('rev-parse', 'HEAD');
   git('update-ref', 'refs/remotes/origin/main', base);
-  const run = (extra = {}) => {
-    const r = spawnSync('node', [VERIFY], { cwd: dir, encoding: 'utf8', env: { ...process.env, GITHUB_BASE_REF: '', GITHUB_ACTIONS: '', ...extra } });
+  const run = async (extra = {}) => {
+    const r = await verifyAsync(dir, { GITHUB_BASE_REF: '', GITHUB_ACTIONS: '', HOME: home, npm_config_registry: `${url}/npm`, ...extra });
     return { ...r, added: JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/run.json'), 'utf8')).newDependencies };
   };
-  assert.deepStrictEqual(run().added, { base, packages: [] });
+  assert.deepStrictEqual((await run()).added, { base, packages: [] });
 
-  write('package.json', { dependencies: { react: '2.0.0', swapped: 'npm:other@1.0.0', 'left-padd%\n::error::x': '1' } });
+  write('package.json', { dependencies: { react: '2.0.0', swapped: 'npm:other@1.0.0', 'left-padd%\n::error::x': '1', 'left-pad': '1', git: 'github:o/r' } });
   write('web/package.json', { dependencies: { moved: '2' } });
   git('add', '.');
   git('commit', '-qm', 'committed');
   write('pom.xml', `<project><artifactId>app</artifactId><dependencies>${dep('g', 'old')}${dep('g', 'new')}</dependencies></project>`);
-  const r = run();
+  const r = await run();
   assert.strictEqual(r.status, 0, r.stderr);
+  const at = new URL(url).host;
   assert.deepStrictEqual(r.added.packages, [
-    { manifest: 'pom.xml', name: 'g:new' },
-    { manifest: 'package.json', name: 'swapped (npm:other)' },
-    { manifest: 'package.json', name: 'left-padd%\n::error::x' },
+    { manifest: 'pom.xml', name: 'g:new', registry: { status: 'found', registry: at } },
+    { manifest: 'package.json', name: 'swapped (npm:other)', registry: { status: 'recent', registry: at, firstPublished: created.other } },
+    { manifest: 'package.json', name: 'left-padd%\n::error::x', registry: { status: 'missing', registry: at } },
+    { manifest: 'package.json', name: 'left-pad', registry: { status: 'found', registry: at, firstPublished: created['left-pad'] } },
+    { manifest: 'package.json', name: 'git (github:o/r)', registry: { status: 'unchecked', reason: 'not from a registry' } },
   ]);
-  assert.match(r.stdout, /warning: new dependencies since [0-9a-f]{7} \(a human decides on each\):\n {2}pom\.xml {2}g:new\n/);
-  assert.match(run({ GITHUB_ACTIONS: 'true' }).stdout, /^::warning title=pleach verify::new dependencies .*%0A {2}pom\.xml {2}g:new%0A.*left-padd%25\?::error::x$/m);
+  assert.match(r.stdout, /warning: new dependencies since [0-9a-f]{7} \(a human decides on each\):\n {2}pom\.xml {2}g:new\n {2}package\.json {2}swapped \(npm:other\) {2}first published \d{4}-\d\d-\d\d on 127\.0\.0\.1:\d+: very new\n/);
+  assert.match(r.stdout, /\n {2}package\.json {2}left-pad\n {2}package\.json {2}git \(github:o\/r\) {2}not checked: not from a registry\n/);
+  assert.match((await run({ GITHUB_ACTIONS: 'true' })).stdout, /^::warning title=pleach verify::new dependencies .*%0A {2}pom\.xml {2}g:new%0A.*left-padd%25\?::error::x {2}not found on 127\.0\.0\.1:\d+: a made-up name\?%0A/m);
+  server.close();
+
+  // No registry: still exit 0, each one unchecked.
+  const offline = await run();
+  assert.strictEqual(offline.status, 0, offline.stderr);
+  assert.ok(offline.added.packages.every((p) => p.registry.status === 'unchecked'), JSON.stringify(offline.added.packages));
+  assert.match(offline.stdout, /pom\.xml {2}g:new {2}not checked: registry unreachable\n/);
 
   write('web/package.json', '{ broken');
-  const broken = run();
+  const broken = await run();
   assert.strictEqual(broken.status, 0);
   assert.match(broken.stderr, /cannot read the dependencies in web\/package\.json/);
 });

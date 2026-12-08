@@ -25,8 +25,13 @@ const FINDINGS_MAX = 10;
 const isReport = (file, format) => file.endsWith(`.${EXT[format]}`) || (format === 'sarif' && file.endsWith('.sarif.json'));
 // Slot commands reach the binding helpers of the running Pleach through this variable.
 const BINDINGS = path.join(__dirname, '..', 'bindings');
-// How each binding declares dependencies.
+// How each binding declares dependencies, and where it looks them up.
 const DEPENDENCIES = { java: require('../bindings/java/dependencies'), react: require('../bindings/react/dependencies') };
+// Asking a registry about a new dependency (#99): never longer than this, never more than this much text.
+const REGISTRY_TIMEOUT_MS = 5000;
+const REGISTRY_MAX_BYTES = 4 * 1024 * 1024;
+// A package first published less than this long ago is flagged: a hallucinated name someone registered is new.
+const RECENT_DAYS = 30;
 
 class ConfigError extends Error {}
 
@@ -143,12 +148,44 @@ function deletedTests(root, base) {
   return { base, files: (r.stdout ?? '').split('\0').filter((f) => TEST_FILE.test(f)) };
 }
 
+// GET for the bindings' lookups; text is null when the body passes REGISTRY_MAX_BYTES or the answer is not a 200.
+async function get(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS) });
+  if (res.status !== 200) {
+    await res.body?.cancel();
+    return { status: res.status, text: null };
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body) {
+    size += chunk.length;
+    if (size > REGISTRY_MAX_BYTES) return { status: res.status, text: null }; // leaving the loop cancels the body
+    chunks.push(chunk);
+  }
+  return { status: res.status, text: Buffer.concat(chunks).toString('utf8') };
+}
+
+// Whether a new dependency is in its registry, and how new it is (slopsquatting, #99). A note on the warning:
+// it never changes the result, and no answer is "unchecked", not a failure.
+async function registryCheck(lookup, name, root) {
+  try {
+    const found = await lookup(name, root, get);
+    const recent = found.firstPublished && Date.now() - Date.parse(found.firstPublished) < RECENT_DAYS * 864e5;
+    return recent ? { ...found, status: 'recent' } : found;
+  } catch (e) {
+    const reason = e.name === 'TimeoutError' ? `no answer in ${REGISTRY_TIMEOUT_MS / 1000}s` : 'registry unreachable';
+    return { status: 'unchecked', reason };
+  }
+}
+
 // Direct dependencies that no manifest of the project had at the branch's base (#84). A warning: a new dependency is
 // a human decision. Names, not versions; all manifests together, so a dependency moved between modules is not new.
-function newDependencies(root, base, bindings = []) {
+// Each is then looked up in its registry, once per name.
+async function newDependencies(root, base, bindings = []) {
   const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: Infinity }).stdout ?? '';
   const packages = [];
-  for (const { MANIFEST, dependencies } of Object.keys(DEPENDENCIES).filter((b) => bindings.includes(b)).map((b) => DEPENDENCIES[b])) {
+  const checks = new Map();
+  for (const { MANIFEST, dependencies, lookup } of Object.keys(DEPENDENCIES).filter((b) => bindings.includes(b)).map((b) => DEPENDENCIES[b])) {
     const manifests = (list) => [...new Set(list.split('\0'))].filter((f) => path.posix.basename(f) === MANIFEST && !/(^|\/)node_modules\//.test(f));
     const read = (file, text) => {
       try {
@@ -162,9 +199,14 @@ function newDependencies(root, base, bindings = []) {
     for (const manifest of manifests(git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).sort()) {
       const file = path.join(root, manifest);
       if (!fs.existsSync(file)) continue; // deleted, not committed yet
-      for (const name of new Set(read(manifest, () => fs.readFileSync(file, 'utf8')))) if (!before.has(name)) packages.push({ manifest, name });
+      for (const name of new Set(read(manifest, () => fs.readFileSync(file, 'utf8')))) {
+        if (before.has(name)) continue;
+        if (!checks.has(`${MANIFEST}\0${name}`)) checks.set(`${MANIFEST}\0${name}`, registryCheck(lookup, name, root));
+        packages.push({ manifest, name, registry: checks.get(`${MANIFEST}\0${name}`) });
+      }
     }
   }
+  for (const p of packages) p.registry = await p.registry;
   return { base, packages };
 }
 
@@ -220,6 +262,12 @@ function printWarning(title, items) {
   else console.log(`\nwarning: ${lines.join('\n')}`);
 }
 
+const registryNote = ({ status, registry, firstPublished, reason }) => ({
+  missing: `  not found on ${registry}: a made-up name?`,
+  recent: `  first published ${firstPublished?.slice(0, 10)} on ${registry}: very new`,
+  unchecked: `  not checked: ${reason}`,
+})[status] ?? '';
+
 function printText(run, root) {
   for (const s of run.slots) {
     const label = s.outcome === 'not-run' ? `not run (${s.run ?? s.changedOnly ?? s.status})` : `${s.outcome}${s.changedOnly ? ' (changed files)' : ''}`;
@@ -229,7 +277,7 @@ function printText(run, root) {
   }
   const { deletedTests: { base, files }, newDependencies: { packages } } = run;
   if (files.length) printWarning(`test files deleted since ${base.slice(0, 7)}`, files);
-  if (packages.length) printWarning(`new dependencies since ${base.slice(0, 7)} (a human decides on each)`, packages.map((p) => `${p.manifest}  ${p.name}`));
+  if (packages.length) printWarning(`new dependencies since ${base.slice(0, 7)} (a human decides on each)`, packages.map((p) => `${p.manifest}  ${p.name}${registryNote(p.registry)}`));
   console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
 }
 
@@ -270,7 +318,7 @@ function appendHistory(file, line) {
   }
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const configFile = path.resolve(opts.config);
   const config = loadConfig(configFile);
@@ -325,7 +373,7 @@ function main() {
     context,
     slots,
     deletedTests: deletedTests(root, base),
-    newDependencies: newDependencies(root, base, config.bindings),
+    newDependencies: await newDependencies(root, base, config.bindings),
     result: { outcome, exitCode: EXIT[outcome] },
   };
   fs.writeFileSync(path.resolve(root, reportsDir, 'run.json'), JSON.stringify(run, null, 2) + '\n');
@@ -339,11 +387,14 @@ function main() {
 module.exports = { CORE, ConfigError, loadConfig, checkReportDir, gitInfo, HISTORY_MAX };
 
 if (require.main === module) {
-  try {
-    process.exitCode = main();
-  } catch (e) {
-    // Any crash is exit 2: exit 1 must only ever mean "a check found failures".
-    console.error(e instanceof ConfigError ? `verify: ${e.message}` : e);
-    process.exitCode = 2;
-  }
+  main().then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (e) => {
+      // Any crash is exit 2: exit 1 must only ever mean "a check found failures".
+      console.error(e instanceof ConfigError ? `verify: ${e.message}` : e);
+      process.exitCode = 2;
+    },
+  );
 }

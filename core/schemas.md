@@ -71,7 +71,9 @@ Written to `<reportsDir>/run.json` **(proposed)** at the end of every `verify` r
     { "name": "sast", "status": "empty", "required": true, "outcome": "not-run" }
   ],
   "deletedTests": { "base": "17394a0", "files": [] },
-  "newDependencies": { "base": "17394a0", "packages": [{ "manifest": "package.json", "name": "left-pad" }] },
+  "newDependencies": { "base": "17394a0", "packages": [
+    { "manifest": "package.json", "name": "left-pad", "registry": { "status": "recent", "registry": "registry.npmjs.org", "firstPublished": "2026-11-20T08:00:00Z" } }
+  ] },
   "result": { "outcome": "fail", "exitCode": 1 }
 }
 ```
@@ -83,6 +85,7 @@ Rules `verify` guarantees (not expressible in the schema):
 - A slot's `outcome` comes from its exit code (`0` pass, `1` fail, `2` or anything else error).
 - `deletedTests` lists the test files (`src/test/`, `__tests__/`, `*.test.*`, `*.spec.*`) deleted since `base`, committed or not. It is a warning and never changes the result. `base` is where the branch left `origin/$GITHUB_BASE_REF`, `origin/HEAD`, `origin/main` or `origin/master` (the first one found), otherwise `HEAD`: then only uncommitted deletions show. In CI, fetch the history (`fetch-depth: 0` with `actions/checkout`). A test moved without `git add` counts as deleted.
 - `newDependencies` lists the direct dependencies added since the same `base`, committed or not, for the project's `bindings`. It is a warning and never changes the result. Java: every `groupId:artifactId` in a `pom.xml` (dependencies, plugins, parent, annotation processors), without resolving properties. React: the dependency fields of `package.json`; one that moves from the registry to git, a URL, a path or an alias is new. Version changes, lockfiles, transitive dependencies, npm `overrides` and Maven `<repository>` entries are not looked at.
+- Each new dependency's `registry` says what its registry answered (slopsquatting): `found`, `missing` (not there: a made-up name?), `recent` (npm: first published less than 30 days ago, `firstPublished`), or `unchecked` with a `reason` (not from a registry, no answer in 5 s, an error status). It never changes the result either. The registry is the one the package manager would use: npm's from `.npmrc` (the user's, then the project's, a scope's own first) or `npm_config_registry`, otherwise registry.npmjs.org; Maven's is the mirror of `central` in `~/.m2/settings.xml`, otherwise Maven Central. Only the names of new dependencies are sent, and only when there are some.
 - In the text output on GitHub Actions (`GITHUB_ACTIONS=true`), both warnings are `::warning::` annotations, shown on the run's page.
 - `context` is optional: a run triggered by a git hook with no agent is still a complete run.
 - `verify` writes `context.trigger`: `PLEACH_TRIGGER` when set (one of the schema's values; anything else is exit `2`), `ci` when `CI` is set and not `false`, otherwise `manual`. The installed hooks set `pre-commit`, `pre-push` and `agent`. The other `context` fields are not written yet.

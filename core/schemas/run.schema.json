@@ -95,8 +95,23 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["manifest", "name"],
-            "properties": { "manifest": { "type": "string" }, "name": { "type": "string" } }
+            "required": ["manifest", "name", "registry"],
+            "properties": {
+              "manifest": { "type": "string" },
+              "name": { "type": "string" },
+              "registry": {
+                "description": "What the dependency's registry answered (slopsquatting). A warning: it does not decide the result.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["status"],
+                "properties": {
+                  "status": { "enum": ["found", "missing", "recent", "unchecked"] },
+                  "registry": { "description": "The host asked.", "type": "string" },
+                  "firstPublished": { "description": "npm: when the package's first version was published.", "type": "string", "format": "date-time" },
+                  "reason": { "description": "Why it is unchecked.", "type": "string" }
+                }
+              }
+            }
           }
         }
       }

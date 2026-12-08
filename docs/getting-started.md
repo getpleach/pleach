@@ -98,7 +98,7 @@ npx @getpleach/cli@<version> doctor
 npx @getpleach/cli@<version> verify
 ```
 
-One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Under a failed slot come its first 10 findings (file, line, rule, message). Two warnings, which never change the result, list the test files deleted and the direct dependencies added on the branch: check that each deletion is meant, and that each new package is real and wanted (agents can invent names). In CI they need the git history (`fetch-depth: 0` with `actions/checkout`); GitHub Actions shows them as annotations. Tool output is printed above the summary.
+One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misconfiguration (missing tool, bad `pleach.json`). Under a failed slot come its first 10 findings (file, line, rule, message). Two warnings, which never change the result, list the test files deleted and the direct dependencies added on the branch: check that each deletion is meant, and that each new package is real and wanted (agents can invent names, and someone may have registered one). `verify` looks each new package up in the registry your package manager uses and marks one that is not found, or that was first published less than 30 days ago (npm only); it sends only the names of the new packages, and with no answer in 5 seconds it says "not checked". In CI they need the git history (`fetch-depth: 0` with `actions/checkout`); GitHub Actions shows them as annotations. Tool output is printed above the summary.
 
 `.pleach/reports/run.json` tells you *which* slot failed; the slot's report tells you *why*:
 
