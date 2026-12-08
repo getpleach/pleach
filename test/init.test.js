@@ -208,3 +208,20 @@ test('init on npm adds jscpd to static-analysis only when the project has it (#6
   assert.strictEqual(slot.report.path, '.pleach/reports/static-analysis/');
   assert.doesNotMatch(r.stdout, /add jscpd/);
 });
+
+test('init --new lists the stricter checks the project lacks, and writes the same pleach.json (#66)', () => {
+  const plain = tmp();
+  const strict = tmp();
+  for (const dir of [plain, strict]) fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ devDependencies: { jscpd: '5.4.3' } }));
+  assert.doesNotMatch(init(plain).stdout, /stricter checks/);
+  const r = init('--new', strict);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(read(strict), read(plain));
+  assert.match(r.stdout, /mutation testing: add Stryker/);
+  assert.match(r.stdout, /known vulnerabilities in dependencies: add an osv-scanner\.toml/);
+  assert.doesNotMatch(r.stdout, /duplicated code/, 'jscpd is there');
+
+  const java = sample('java');
+  const lines = init('--new', java).stdout.split('\n').filter((l) => /^  [a-z ]+: add /.test(l));
+  assert.deepStrictEqual(lines.map((l) => l.split(':')[0].trim()), ['coverage minimums']);
+});

@@ -28,6 +28,10 @@ Open/closed, Liskov substitution, naming, the right abstraction. Write them in `
 
 Agents game numeric limits: a function over the length limit becomes three functions with no meaning of their own. Size limits are a signal. Architecture rules and mutation testing are harder to game: a dependency is there or it is not, and a surviving mutant is a behaviour no test checks.
 
+## New projects
+
+`pleach init --new` lists the checks above that the project does not have yet, with what to add for each. It only lists them: the checks live in the project's own files.
+
 ## Existing projects
 
 On a new project these checks cost nothing to turn on. On an existing one, freeze today's violations with each tool's own baseline and let them only shrink: see "Freezing today's violations" in [`getting-started.md`](getting-started.md).

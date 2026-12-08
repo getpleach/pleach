@@ -79,4 +79,26 @@ function slots(dir) {
   };
 }
 
-module.exports = { detect, slots };
+// The stricter checks of docs/principles.md, for pleach init --new: each one present or not, and what to add.
+function strict(dir) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const has = (name) => name in deps;
+  const eslintConfig = ['js', 'mjs', 'cjs', 'ts'].map((ext) => path.join(dir, `eslint.config.${ext}`)).find((f) => fs.existsSync(f));
+  return [
+    {
+      check: 'size and complexity limits',
+      present: Boolean(eslintConfig) && fs.readFileSync(eslintConfig, 'utf8').includes('complexity'),
+      add: 'the ESLint rules complexity, max-depth, max-lines and max-lines-per-function (examples/react/eslint.config.js)',
+    },
+    { check: 'duplicated code', present: has('jscpd'), add: 'jscpd to devDependencies' },
+    { check: 'mutation testing', present: has('@stryker-mutator/core'), add: 'Stryker with thresholds.break (examples/react/stryker.config.json)' },
+    {
+      check: 'coverage minimums',
+      present: has('@vitest/coverage-v8') || has('@vitest/coverage-istanbul'),
+      add: '@vitest/coverage-v8 with coverage thresholds in the Vitest config',
+    },
+  ];
+}
+
+module.exports = { detect, slots, strict };
