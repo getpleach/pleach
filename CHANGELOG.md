@@ -4,14 +4,19 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.1.0-beta.9
+
 Upgrading, after moving the pin to this version:
 
-1. React projects: to check duplicated code, add `jscpd` to `devDependencies` and copy the `static-analysis` command from a fresh `pleach init` (it now writes to the report directory `.pleach/reports/static-analysis/`). The old command keeps working (#67).
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in. `pleach doctor` flags hooks still on the old version.
+2. Optional, to check dependencies for known vulnerabilities: add an `osv-scanner.toml` and copy the `dependencies` slot from a fresh `pleach init`; it needs `osv-scanner` on PATH (#70).
+3. React projects: to check duplicated code, add `jscpd` to `devDependencies` and copy the `static-analysis` command from a fresh `pleach init` (it now writes to the report directory `.pleach/reports/static-analysis/`). The old command keeps working (#67).
 
 - React binding: duplicated code with [jscpd](https://github.com/kucherenko/jscpd) in the `static-analysis` slot, through its own SARIF report, as CPD does for Java. `pleach init` adds it when the project has jscpd; it checks JavaScript and TypeScript files, test files left out, and keeps to `.gitignore`. The slot's report is now a directory, with ESLint's in `eslint.sarif` (#67).
 - New optional slot `dependencies`, on demand: known vulnerabilities and malicious packages in the dependencies, transitive ones too, with [OSV-Scanner](https://google.github.io/osv-scanner/) (`verify --slot dependencies`). `pleach init` adds it to projects with an `osv-scanner.toml`. It sends dependency names and versions to osv.dev, and existing projects do not get it on their own (#70).
 - `verify` warns about direct dependencies added since the branch left the default branch, in the text output and in `run.json` (`newDependencies`): `package.json` with the `react` binding, `pom.xml` (plugins, parent and annotation processors too) with `java`. Names, not version changes. It never changes the result. In CI it needs `fetch-depth: 0`, like the warning about deleted tests (#84).
 - On GitHub Actions, the text output gives this warning and the one about deleted tests as annotations, shown on the run's page (#84).
+- `pleach init` writes a `report` object on one line only when it fits in 80 columns, as Prettier does, so a fresh `pleach.json` passes a Prettier `format` slot (#67).
 - Devcontainer: OSV-Scanner 2.7.1, and `api.osv.dev` and `api.deps.dev` in the allowlist, for the `dependencies` slot. Both receive the names and versions of the dependencies: a private project may remove them (#70).
 
 ## 0.1.0-beta.8
