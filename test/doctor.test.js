@@ -65,12 +65,28 @@ test('doctor: the canary in pleach.json must be the one AGENTS.md asks for (#98)
   fs.rmSync(path.join(dir, 'AGENTS.md'));
   assert.doesNotMatch(doctor(dir).stdout, /canary/);
 
-  // An unreadable AGENTS.md (here a directory) is one problem, not also "no line asks".
+  // An unreadable AGENTS.md (here a directory) is one problem, reported once, with its path once.
   fs.mkdirSync(path.join(dir, 'AGENTS.md'));
   const unreadable = doctor(dir);
-  assert.match(unreadable.stdout, /!! {2}canary {14}cannot read AGENTS\.md: EISDIR/);
-  assert.doesNotMatch(unreadable.stdout, /no line asks/);
+  assert.match(unreadable.stdout, /!! {2}AGENTS\.md: cannot be read \(EISDIR\), so agents miss its instructions\n/);
+  assert.doesNotMatch(unreadable.stdout, /canary/);
   assert.match(unreadable.stdout, /1 to fix \(exit 1\)/);
+
+  // A readable AGENTS.md without the canary is still reported beside an unreadable one, whichever comes first.
+  fs.writeFileSync(path.join(app, 'AGENTS.md'), 'Pleach-Canary: owl\n');
+  const both = doctor(app);
+  assert.match(both.stdout, /!! {2}\.\.\/AGENTS\.md: cannot be read \(EISDIR\)/);
+  assert.match(both.stdout, /!! {2}canary {14}AGENTS\.md: no line asks for the Pleach-Canary trailer/);
+  assert.match(both.stdout, /2 to fix \(exit 1\)/);
+});
+
+test('doctor: an unreadable AGENTS.md is a problem, with or without a canary', () => {
+  const dir = project();
+  assert.strictEqual(install(dir).status, 0);
+  fs.mkdirSync(path.join(dir, 'AGENTS.md'));
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /!! {2}AGENTS\.md: cannot be read \(EISDIR\)/);
 });
 
 test('doctor: lists what stops verify', () => {
