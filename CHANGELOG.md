@@ -4,6 +4,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `verify` looks each new dependency up in its registry and marks it in the warning and in `run.json` (`registry`) when it is not found there, or, on npm, was first published less than 30 days ago: a name an agent made up, which someone may have registered (slopsquatting). It asks the registry the package manager would use (npm's `.npmrc` and `npm_config_registry`, the mirror of `central` in `~/.m2/settings.xml`), sends only the names of new dependencies, and says "not checked" when there is no answer in 5 seconds. It never changes the result (#99).
 ## 0.1.0
 
 First release out of beta: `npx @getpleach/cli init` installs it without `@beta`. It is 0.x: a minor version may still break, and every breaking change is listed here.
