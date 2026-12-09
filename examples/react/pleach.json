@@ -37,6 +37,12 @@
       "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
       "report": { "format": "sarif" }
     },
+    "executable-spec": {
+      "status": "native",
+      "required": true,
+      "command": "node_modules/.bin/cucumber-js --format progress --format junit:.pleach/reports/executable-spec.xml",
+      "report": { "format": "junit-xml" }
+    },
     "mutation": {
       "status": "native",
       "required": true,

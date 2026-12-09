@@ -60,6 +60,19 @@ function slots(dir) {
         ? vitest('arch', 'architecture-rules')
         : { hint: 'add dependency-cruiser and vitest, and a dependency-cruiser test in arch/' },
     'unit-tests': has('vitest') && exists('src') ? vitest('src', 'unit-tests') : { hint: 'add vitest, with tests under src/' },
+    // Optional: the Gherkin scenarios a human wrote or approved (docs/design.md §8); once filled, they must pass.
+    ...(has('@cucumber/cucumber') && {
+      'executable-spec': exists('features')
+        ? {
+            slot: {
+              status: 'native',
+              required: true,
+              command: 'node_modules/.bin/cucumber-js --format progress --format junit:.pleach/reports/executable-spec.xml',
+              report: { format: 'junit-xml' },
+            },
+          }
+        : { hint: 'add .feature files under features/, with their step definitions (see examples/react)' },
+    }),
     // Optional, slow: only with Stryker installed, and only when asked for (verify --slot mutation).
     ...(has('@stryker-mutator/core') && {
       mutation: {

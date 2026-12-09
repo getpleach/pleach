@@ -25,7 +25,7 @@
     },
     "unit-tests": {
       "status": "native",
-      "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/unit-tests/ '!ArchitectureTest'",
+      "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/unit-tests/ '!ArchitectureTest,!GreetingSpecTest'",
       "report": { "format": "junit-xml", "path": ".pleach/reports/unit-tests/" }
     },
     "secrets": {
@@ -37,6 +37,15 @@
       "status": "generic",
       "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
       "report": { "format": "sarif" }
+    },
+    "executable-spec": {
+      "status": "native",
+      "required": true,
+      "command": "node \"$PLEACH_BINDINGS/java/surefire-report.js\" .pleach/reports/executable-spec/ GreetingSpecTest",
+      "report": {
+        "format": "junit-xml",
+        "path": ".pleach/reports/executable-spec/"
+      }
     },
     "mutation": {
       "status": "native",
