@@ -93,6 +93,8 @@ npx @getpleach/cli@<version> doctor
 
 `doctor` runs no slot and changes no file. It lists each slot with its tool, and marks with `!!` what would stop `verify`: an empty slot, a tool not on `PATH`, a report directory git does not ignore, a missing `.mvn/jvm.config`, no `AGENTS.md`, git hooks not installed. Exit `0` when nothing needs fixing, `1` otherwise. Run it first on a new clone, too.
 
+Under "Gate owners" it shows who must review a change to the gates: `pleach.json`, the baselines, CI (`.github/workflows/`, `.gitlab-ci.yml`), the committed agent hooks (`.claude/settings.json`, `.agents/plugins/pleach/`), `AGENTS.md` and `CODEOWNERS` itself, as `.github/CODEOWNERS` (or `CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS`) assigns them. For the paths with no owner it prints the lines to add; put a second person in place of `@reviewer`, so an agent's change to the gates cannot go in without them. It is information, never a problem: a project with one person has no one else to ask. The owners are asked only if the host requires it (on GitHub, the branch protection rule "Require review from Code Owners"), which `doctor` cannot see.
+
 
 ```sh
 npx @getpleach/cli@<version> verify
@@ -156,7 +158,7 @@ On a project with years of history, `verify` fails on the first run because of v
 | `secrets` | gitleaks | none: rotate the secret. `.gitleaksignore` (one fingerprint per line) only for false positives | — |
 | `format` | Spotless, Prettier | none: format everything once, in a commit of its own (or Spotless `ratchetFrom` for files changed since a branch) | — |
 
-A baseline is part of the gates: a change that adds to it lets a violation through. Commit it, review changes to it like changes to `pleach.json` (a T2 change; give it a `CODEOWNERS` entry), and make it smaller in the same change that fixes a violation. For the tools whose baseline does not shrink by itself, that review is the only ratchet. `pleach doctor` lists the baselines it finds.
+A baseline is part of the gates: a change that adds to it lets a violation through. Commit it, review changes to it like changes to `pleach.json` (a T2 change; give it a `CODEOWNERS` entry, which `doctor` suggests), and make it smaller in the same change that fixes a violation. For the tools whose baseline does not shrink by itself, that review is the only ratchet. `pleach doctor` lists the baselines it finds.
 
 New projects start at zero and need none.
 
