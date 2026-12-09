@@ -9,7 +9,7 @@
 
 **Pleach** is a framework for running coding agents in a trusted way. Trust does not come from the model: it comes from output that is cheap to verify.
 
-> Version 0.1: it works on Java/Maven and React/TypeScript projects, and is still 0.x, so a minor version may break (see the [CHANGELOG](CHANGELOG.md)). What comes next is in the [milestones](https://github.com/getpleach/pleach/milestones).
+> Version 0.2: it works on Java/Maven and React/TypeScript projects, and is still 0.x, so a minor version may break (see the [CHANGELOG](CHANGELOG.md)). What comes next is in the [milestones](https://github.com/getpleach/pleach/milestones).
 
 ## Getting started
 

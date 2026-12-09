@@ -6,7 +6,7 @@ Instructions for coding agents working on this repository. This file is the sour
 
 Pleach is a framework for running coding agents in a trusted way: trust comes from output that is cheap to verify, not from the model. The project is in the design phase. Read [`docs/design.md`](docs/design.md) before any non-trivial change; it holds the principles, the proposed architecture and the next steps.
 
-Current state: 0.1 (milestone "v0.1.0"); next are the milestones v0.2 and v0.3. The CLI runs `pleach init`, `pleach verify`, `pleach install`, `pleach doctor` and `pleach stats`; releases are published as `@getpleach/cli` (see `CHANGELOG.md`).
+Current state: 0.2 (milestone "v0.2"); next is the milestone v0.3. The CLI runs `pleach init`, `pleach verify`, `pleach install`, `pleach doctor` and `pleach stats`; releases are published as `@getpleach/cli` (see `CHANGELOG.md`).
 
 ## Layout
 

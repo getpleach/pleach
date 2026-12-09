@@ -4,6 +4,15 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.2.0
+
+New checks that do not depend on the benchmark: a canary for lost instructions, new dependencies looked up in their registry, code owners on the gates, and executable specs. `verify` now contacts the network: for each new direct dependency it asks the package manager's registry, sending only the names, and says "not checked" when there is no answer in 5 seconds. It never changes the result.
+
+Upgrading, after moving the pin to this version:
+
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in. `pleach doctor` flags hooks still on the old version.
+2. Optional: add a canary (`"canary"` in `pleach.json` and the matching line in `AGENTS.md`, see `docs/getting-started.md`), the `CODEOWNERS` lines `pleach doctor` prints, and, with Cucumber in the project, the `executable-spec` slot (run `pleach init` in a copy, or copy it from the samples).
+
 - `verify` looks each new dependency up in its registry and marks it in the warning and in `run.json` (`registry`) when it is not found there, or, on npm, was first published less than 30 days ago: a name an agent made up, which someone may have registered (slopsquatting). It asks the registry the package manager would use (npm's `.npmrc` and `npm_config_registry`, the mirror of `central` in `~/.m2/settings.xml`), sends only the names of new dependencies, and says "not checked" when there is no answer in 5 seconds. It never changes the result (#99).
 - `verify` checks a canary: with `"canary": { "trailer": "Pleach-Canary", "value": "heron" }` in `pleach.json`, and an instruction in `AGENTS.md` to end every commit message with `Pleach-Canary: heron`, it warns about the commits since the branch's base that lack it, a sign the agent lost its instructions, and lists them in `run.json` (`canary`). A detector, not a prevention: it never changes the result. `pleach doctor` checks that `AGENTS.md` holds the same `<trailer>: <value>` (#98).
 - `pleach install` looks for `AGENTS.md` as `pleach doctor` does: a project in a subdirectory may use the repository's, so it no longer warns that there is none; and it warns about one that cannot be read (a directory, no permission), which agents miss (#118).
