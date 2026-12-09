@@ -173,3 +173,31 @@ test('doctor: lists the baselines it finds, without counting them as problems', 
   assert.match(r.stdout, /-- {2}eslint-suppressions\.json: should only shrink/);
   assert.match(r.stdout, /-- {2}pmd-baseline\.properties: should only shrink/);
 });
+
+test('doctor: gates without an owner in CODEOWNERS are information, with the lines to add (#100)', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.strictEqual(install(dir).status, 0);
+  const none = doctor(dir);
+  assert.strictEqual(none.status, 0, none.stdout);
+  assert.match(none.stdout, /-- {2}no CODEOWNERS: a change to the gates needs no second review/);
+  assert.match(none.stdout, /add to \.github\/CODEOWNERS .*:\n {8}\/pleach\.json @reviewer\n {8}\/AGENTS\.md @reviewer\n/);
+
+  // Last matching line wins, a line with no owner removes it, docs/* stops at its folder, comments and sections are skipped.
+  fs.mkdirSync(path.join(dir, '.github', 'workflows', 'sub'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.github', 'workflows', 'ci.yml'), '');
+  fs.writeFileSync(path.join(dir, '.github', 'workflows', 'sub', 'x.yml'), '');
+  fs.writeFileSync(path.join(dir, '.gitleaksignore'), '');
+  fs.writeFileSync(
+    path.join(dir, '.github', 'CODEOWNERS'),
+    '# gates\n*.json @json\n/.github/ @ci\n/.github/workflows/* @wf\n/pleach.json\n[Docs]\nAGENTS.md @docs # instructions\n',
+  );
+  const r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /ok {2}\/\.github\/workflows\/ @wf @ci\n/);
+  assert.match(r.stdout, /ok {2}\/AGENTS\.md {10}@docs\n/);
+  assert.match(r.stdout, /ok {2}\/\.github\/CODEOWNERS @ci\n/);
+  assert.match(r.stdout, /-- {2}owners are asked only if the host requires it/);
+  assert.match(r.stdout, /-- {2}\.github\/CODEOWNERS gives no owner to: \/pleach\.json, \/\.gitleaksignore\n/);
+  assert.match(r.stdout, /add to \.github\/CODEOWNERS .*:\n {8}\/pleach\.json @reviewer\n {8}\/\.gitleaksignore @reviewer\n/);
+});

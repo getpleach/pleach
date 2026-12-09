@@ -13,6 +13,7 @@ const { readAgents, shown: shownAgents } = require('./agents');
 const ROOT = path.join(__dirname, '..');
 const BINDINGS = { java: require('../bindings/java/init'), react: require('../bindings/react/init') };
 const ADAPTERS = ['null', 'claude-code', 'goose'];
+const GOOSE_PLUGIN = path.join('.agents', 'plugins', 'pleach');
 
 const project = path.resolve(process.argv[2] ?? '.');
 let problems = 0;
@@ -131,7 +132,7 @@ function adapters() {
   const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
   const hooks = hooksDir === undefined ? [] : ['pre-commit', 'pre-push'].map((h) => read(path.join(hooksDir, h)));
   const settings = ['settings.json', 'settings.local.json'].map((f) => read(path.join(project, '.claude', f))).find((t) => t.includes('claude-stop-hook'));
-  const goose = path.join(project, '.agents', 'plugins', 'pleach');
+  const goose = path.join(project, GOOSE_PLUGIN);
   const installed = {
     null: hooks.length > 0 && hooks.every((t) => t.includes('pleach-managed')) ? hooks : undefined,
     'claude-code': settings && [settings],
@@ -161,16 +162,91 @@ function adapters() {
 // shortcut: default file names and the pom's own settings only; a store configured elsewhere is not seen.
 const BASELINE_FILES = ['eslint-suppressions.json', '.dependency-cruiser-known-violations.json', '.gitleaksignore', 'archunit_store'];
 
-function baselines() {
+function baselineFiles() {
   const pom = path.join(project, 'pom.xml');
   const text = fs.existsSync(pom) ? fs.readFileSync(pom, 'utf8') : '';
-  const found = [
-    ...BASELINE_FILES.filter((f) => fs.existsSync(path.join(project, f))),
-    ...[...text.matchAll(/<(?:excludeFromFailureFile|suppressionsLocation)>([^<]+)</g)].map((m) => m[1].trim()),
+  return [
+    ...new Set([
+      ...BASELINE_FILES.filter((f) => fs.existsSync(path.join(project, f))),
+      ...[...text.matchAll(/<(?:excludeFromFailureFile|suppressionsLocation)>([^<]+)</g)].map((m) => m[1].trim()),
+    ]),
   ];
+}
+
+function baselines() {
+  const found = baselineFiles();
   if (!found.length) return;
   console.log('\nBaselines (known violations the gates let through)');
-  for (const file of [...new Set(found)]) info(`${file}: should only shrink; review changes to it like changes to the gates`);
+  for (const file of found) info(`${file}: should only shrink; review changes to it like changes to the gates`);
+}
+
+// GitHub reads the first of these; GitLab also .gitlab/.
+const CODEOWNERS = ['.github/CODEOWNERS', 'CODEOWNERS', 'docs/CODEOWNERS', '.gitlab/CODEOWNERS'];
+
+// A CODEOWNERS pattern as a test on a path from the repository root, with gitignore's rules: a pattern with a
+// slash before its end is anchored at the root, one without matches at any depth; it also matches what is below.
+// shortcut: no negation or escapes, which CODEOWNERS does not support either; GitLab's [Section] headers are skipped.
+function ownerPattern(pattern) {
+  const dir = pattern.endsWith('/');
+  const body = pattern.replace(/^\//, '').replace(/\/$/, '');
+  const anchored = pattern.slice(0, -1).includes('/');
+  const glob = body
+    .split(/(\*\*\/?|\*|\?)/)
+    .map((part) => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' })[part] ?? part.replace(/[.+^${}()|[\]\\]/g, '\\$&'))
+    .join('');
+  // As on GitHub, docs/* matches the files in docs/ but not those deeper down.
+  const below = /\*$/.test(body) && !body.endsWith('**') ? '$' : '(?:/|$)';
+  const re = new RegExp(`^${anchored ? '' : '(?:.*/)?'}${glob}${dir ? '/' : below}`);
+  return (file) => re.test(file);
+}
+
+// Last matching line wins, as on GitHub; a line with no owners leaves the path without one.
+function ownersOf(text) {
+  const rules = text
+    .split('\n')
+    .map((l) => l.replace(/(^|\s)#.*/, '').trim())
+    .filter((l) => l && !/^\^?\[/.test(l))
+    .map((l) => l.split(/\s+/))
+    .map(([pattern, ...owners]) => ({ matches: ownerPattern(pattern), owners }));
+  return (file) => rules.findLast((r) => r.matches(file))?.owners ?? [];
+}
+
+// Gates, CI, installed hooks and instructions need a second person's review (docs/design.md §14, #100): information
+// only, since a project with one person has no one else to ask.
+function owners() {
+  const top = fs.realpathSync(git('rev-parse', '--show-toplevel') ?? project);
+  const fromTop = (f) => path.relative(top, path.join(fs.realpathSync(path.dirname(f)), path.basename(f)));
+  const inProject = (f) => path.join(project, f);
+  const gates = [
+    inProject('pleach.json'),
+    ...baselineFiles().map(inProject),
+    path.join(top, '.github', 'workflows'),
+    path.join(top, '.gitlab-ci.yml'),
+    inProject(path.join('.claude', 'settings.json')),
+    inProject(GOOSE_PLUGIN),
+    ...agents.map((a) => a.file),
+  ];
+  console.log('\nGate owners (CODEOWNERS)');
+  const file = CODEOWNERS.find((f) => fs.existsSync(path.join(top, f)));
+  // CODEOWNERS is a gate too: without an owner, a change to it can take the others' away.
+  const existing = [...gates, ...(file ? [path.join(top, file)] : [])].filter((f) => fs.existsSync(f));
+  // A folder is covered when every file in it is.
+  const files = (f) => (fs.statSync(f).isDirectory() ? fs.readdirSync(f, { recursive: true }).map((c) => path.join(f, c)).filter((c) => fs.statSync(c, { throwIfNoEntry: false })?.isFile()) : [f]);
+  const ownerOf = ownersOf(file ? fs.readFileSync(path.join(top, file), 'utf8') : '');
+  if (!file) info('no CODEOWNERS: a change to the gates needs no second review');
+  const missing = [];
+  for (const gate of existing) {
+    const shownGate = `/${fromTop(gate)}${fs.statSync(gate).isDirectory() ? '/' : ''}`;
+    const found = files(gate).map((f) => ownerOf(fromTop(f)));
+    if (found.every((o) => o.length)) ok(`${shownGate.padEnd(19)} ${[...new Set(found.flat())].join(' ')}`);
+    else missing.push(shownGate);
+  }
+  // doctor reads no remote settings, so it cannot see this.
+  if (file) info('owners are asked only if the host requires it (GitHub: branch protection, "Require review from Code Owners")');
+  if (!missing.length) return;
+  if (file) info(`${file} gives no owner to: ${missing.join(', ')}`);
+  info(`to ask for a second review, add to ${file ?? '.github/CODEOWNERS'} (with your reviewers):`);
+  for (const gate of missing) console.log(`        ${gate} @reviewer`);
 }
 
 console.log(`pleach doctor ${version} (${project})\n`);
@@ -178,5 +254,6 @@ environment();
 slots();
 adapters();
 baselines();
+owners();
 console.log(`\ndoctor: ${problems ? `${problems} to fix (exit 1)` : 'nothing to fix (exit 0)'}`);
 process.exitCode = problems ? 1 : 0;
