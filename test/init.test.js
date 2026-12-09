@@ -225,3 +225,45 @@ test('init --new lists the stricter checks the project lacks, and writes the sam
   const lines = init('--new', java).stdout.split('\n').filter((l) => /^  [a-z ]+: add /.test(l));
   assert.deepStrictEqual(lines.map((l) => l.split(':')[0].trim()), ['coverage minimums']);
 });
+
+test('init fills executable-spec with the Cucumber scenarios, kept out of unit-tests (#97)', () => {
+  // Maven: the cucumber engine alone gives a hint; a suite class that includes it fills the slot.
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project><artifactId>cucumber-junit-platform-engine</artifactId></project>');
+  const tests = path.join(dir, 'src', 'test', 'java', 'a');
+  fs.mkdirSync(tests, { recursive: true });
+  fs.writeFileSync(path.join(tests, 'ATest.java'), 'package a;\nclass ATest {}\n');
+  let r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /executable-spec .*@IncludeEngines\("cucumber"\)/);
+  fs.rmSync(path.join(dir, 'pleach.json'));
+  fs.writeFileSync(path.join(tests, 'SpecTest.java'), 'package a;\n@Suite\n@IncludeEngines("cucumber")\nclass SpecTest {}\n');
+  r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  let { slots } = read(dir);
+  assert.deepStrictEqual(slots['executable-spec'], {
+    status: 'native',
+    required: true,
+    command: 'node "$PLEACH_BINDINGS/java/surefire-report.js" .pleach/reports/executable-spec/ SpecTest',
+    report: { format: 'junit-xml', path: '.pleach/reports/executable-spec/' },
+  });
+  assert.match(slots['unit-tests'].command, / '!SpecTest'$/);
+
+  // npm: @cucumber/cucumber with a features/ folder.
+  const npm = tmp();
+  fs.writeFileSync(path.join(npm, 'package.json'), JSON.stringify({ devDependencies: { '@cucumber/cucumber': '13.3.0' } }));
+  r = init(npm);
+  assert.match(r.stdout, /executable-spec .*features\//);
+  fs.rmSync(path.join(npm, 'pleach.json'));
+  fs.mkdirSync(path.join(npm, 'features'));
+  r = init(npm);
+  ({ slots } = read(npm));
+  assert.match(slots['executable-spec'].command, /^node_modules\/\.bin\/cucumber-js .*--format junit:\.pleach\/reports\/executable-spec\.xml$/);
+  assert.strictEqual(slots['executable-spec'].required, true);
+
+  // Without Cucumber, no executable-spec slot at all.
+  const none = tmp();
+  fs.writeFileSync(path.join(none, 'package.json'), '{}');
+  init(none);
+  assert.ok(!('executable-spec' in read(none).slots));
+});

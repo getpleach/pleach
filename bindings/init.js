@@ -60,10 +60,11 @@ slots.sast = {
   report: { format: 'sarif' },
 };
 
-// Optional slots a binding fills when the project has their tool (e.g. PIT for mutation), after the core ones.
+// Optional slots a binding fills when the project has their tool (e.g. PIT for mutation), after the core ones;
+// empty, with its hint, when the tool is there but not yet what it runs (e.g. Cucumber with no scenarios).
 for (const [name, { slot, hint }] of Object.entries(filled)) {
-  if (LANGUAGE_SLOTS.includes(name) || !slot) continue;
-  slots[name] = slot;
+  if (LANGUAGE_SLOTS.includes(name)) continue;
+  slots[name] = slot ?? { status: 'empty' };
   if (hint) hints[name] = hint;
 }
 

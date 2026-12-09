@@ -8,6 +8,7 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 - `verify` checks a canary: with `"canary": { "trailer": "Pleach-Canary", "value": "heron" }` in `pleach.json`, and an instruction in `AGENTS.md` to end every commit message with `Pleach-Canary: heron`, it warns about the commits since the branch's base that lack it, a sign the agent lost its instructions, and lists them in `run.json` (`canary`). A detector, not a prevention: it never changes the result. `pleach doctor` checks that `AGENTS.md` holds the same `<trailer>: <value>` (#98).
 - `pleach install` looks for `AGENTS.md` as `pleach doctor` does: a project in a subdirectory may use the repository's, so it no longer warns that there is none; and it warns about one that cannot be read (a directory, no permission), which agents miss (#118).
 - `pleach doctor` shows who owns the gates in `CODEOWNERS` (`pleach.json`, baselines, CI, committed agent hooks, `AGENTS.md` and `CODEOWNERS` itself) and prints the lines to add for those without an owner. Information only: it never changes the exit code (#100).
+- `pleach init` fills the optional `executable-spec` slot with Cucumber scenarios: Cucumber-JVM through a JUnit Platform suite class (left out of `unit-tests`), or `@cucumber/cucumber` with a `features/` folder. Once filled it is required. With Cucumber but nothing to run, the slot is written `empty`, with what to add. `pleach doctor` lists the `.feature` files among the gates that need a code owner. Both samples fill it (#97).
 
 ## 0.1.0
 

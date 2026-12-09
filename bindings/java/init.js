@@ -34,6 +34,9 @@ function slots(dir) {
   const has = (id) => pom.includes(`<artifactId>${id}</artifactId>`);
   const classes = testClasses(dir);
   const arch = classes.filter((c) => c.text.includes('com.tngtech.archunit'));
+  // Cucumber scenarios run through a JUnit Platform suite class that includes the cucumber engine.
+  const specs = classes.filter((c) => /@IncludeEngines\(\s*(\{\s*)?"cucumber"/.test(c.text));
+  const apart = [...arch, ...specs];
   // Error Prone reaches into javac internals: without these JVM flags Maven fails with "An unknown compilation problem occurred".
   const jvmConfig = path.join(dir, '.mvn', 'jvm.config');
   const errorProneHint =
@@ -72,9 +75,15 @@ function slots(dir) {
         : { hint: 'add archunit-junit5 and an ArchUnit test' },
     // Everything that is not an architecture test, including test classes added later.
     'unit-tests':
-      classes.length > arch.length
-        ? testSlot('unit-tests', arch.length ? `'${arch.map((c) => `!${c.name}`).join(',')}'` : '')
+      classes.length > apart.length
+        ? testSlot('unit-tests', apart.length ? `'${apart.map((c) => `!${c.name}`).join(',')}'` : '')
         : { hint: 'add a unit test class (src/test/java/**/*Test.java)' },
+    // Optional: the Gherkin scenarios a human wrote or approved (docs/design.md §8); once filled, they must pass.
+    ...(has('cucumber-junit-platform-engine') && {
+      'executable-spec': specs.length
+        ? { slot: { status: 'native', required: true, ...testSlot('executable-spec', specs.map((c) => c.name).join(',')).slot } }
+        : { hint: 'add a *Test class with @Suite and @IncludeEngines("cucumber") that selects the features (see examples/java)' },
+    }),
     // Optional, slow: only with PIT in the pom, and only when asked for (verify --slot mutation).
     ...(has('pitest-maven') && {
       mutation: {

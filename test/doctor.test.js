@@ -200,4 +200,13 @@ test('doctor: gates without an owner in CODEOWNERS are information, with the lin
   assert.match(r.stdout, /-- {2}owners are asked only if the host requires it/);
   assert.match(r.stdout, /-- {2}\.github\/CODEOWNERS gives no owner to: \/pleach\.json, \/\.gitleaksignore\n/);
   assert.match(r.stdout, /add to \.github\/CODEOWNERS .*:\n {8}\/pleach\.json @reviewer\n {8}\/\.gitleaksignore @reviewer\n/);
+
+  // The .feature files are one gate (#97), covered only when every one of them has an owner.
+  fs.mkdirSync(path.join(dir, 'features', 'more'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'features', 'a.feature'), '');
+  fs.writeFileSync(path.join(dir, 'features', 'more', 'b.feature'), '');
+  fs.appendFileSync(path.join(dir, '.github', 'CODEOWNERS'), '/features/*.feature @specs\n');
+  assert.match(doctor(dir).stdout, /gives no owner to: .*\/\*\*\/\*\.feature\n/);
+  fs.appendFileSync(path.join(dir, '.github', 'CODEOWNERS'), '*.feature @specs\n');
+  assert.match(doctor(dir).stdout, /ok {2}\/\*\*\/\*\.feature {7}@specs\n/);
 });

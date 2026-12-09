@@ -46,6 +46,10 @@ Each slot in a project has exactly one status:
 | `runtime-verification` | optional | JUnit XML | integration tests | Playwright (screenshots, traces, a11y) | — |
 | `visual` | binding-specific | JUnit XML | — | Playwright visual comparisons | — |
 
+### `executable-spec`
+
+Gherkin scenarios a human wrote or approved (`docs/design.md` §8). A binding fills it when the project has Cucumber and scenarios to run, and marks it `required`: once there, they must pass. Undefined steps fail too. The `.feature` files are acceptance tests, so `pleach doctor` lists them among the gates that need a code owner.
+
 ### `property-tests`
 
 Property tests can run in `unit-tests`, as on the pilot; a separate `property-tests` slot only when they need their own run and report (#50, #69).

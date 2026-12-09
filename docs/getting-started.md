@@ -119,6 +119,16 @@ npx @getpleach/cli@<version> verify --changed-only
 
 checks what changed since the last commit. With no change it passes at once; a slot with a `changedOnly` command (in `pleach.json`) checks only the changed files; the others run whole. The `pre-commit` and agent Stop hooks use it; `pre-push` and CI run the full `verify`. `init` writes `changedOnly` where the tool can take a file list (Prettier, ESLint); add your own the same way, reading the list from `$PLEACH_CHANGED_FILES`.
 
+### Executable specs (optional)
+
+A Gherkin `.feature` file states what a change must do, in scenarios a human writes or approves; the agent implements until they pass (`docs/design.md` §8). The `executable-spec` slot runs them on every `verify`, and once filled it is required: a failing or undefined step fails `verify`, and the failed scenarios show up as findings.
+
+Java: add `cucumber-java`, `cucumber-junit-platform-engine` (with `cucumber-bom`) and `junit-platform-suite` to the pom, the features under `src/test/resources/features/`, and a `*Test` class with `@Suite`, `@IncludeEngines("cucumber")` and `@SelectPackages("features")`, as in [`examples/java`](../examples/java). `init` runs that class in `executable-spec` and leaves it out of `unit-tests`; its report is Surefire's XML in `.pleach/reports/executable-spec/`.
+
+React/TypeScript: add `@cucumber/cucumber`, the features under `features/` and the step definitions in TypeScript, loaded by a `cucumber.json` as in [`examples/react`](../examples/react); Node runs them without a build step (type stripping, Node 22.18 or later), so steps import with the `.ts` extension (`allowImportingTsExtensions` in `tsconfig.json`). The report is `.pleach/reports/executable-spec.xml`.
+
+The scenarios are acceptance tests: `pleach doctor` lists the `.feature` files among the gates that need an owner in `CODEOWNERS`, so an agent cannot change what it is checked against without a second review.
+
 ### Mutation testing (optional, on demand)
 
 Mutation testing changes the code on purpose (a `>=` into `>`, a return value into `null`) and checks that some test fails: it finds tests that run the code without checking it, which coverage cannot. It is slow, so the `mutation` slot is `on-demand`: plain `verify` (git hooks, the agent loop) skips it, and you run it with

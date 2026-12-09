@@ -234,12 +234,16 @@ function owners() {
   const files = (f) => (fs.statSync(f).isDirectory() ? fs.readdirSync(f, { recursive: true }).map((c) => path.join(f, c)).filter((c) => fs.statSync(c, { throwIfNoEntry: false })?.isFile()) : [f]);
   const ownerOf = ownersOf(file ? fs.readFileSync(path.join(top, file), 'utf8') : '');
   if (!file) info('no CODEOWNERS: a change to the gates needs no second review');
+  const checks = existing.map((gate) => ({ shown: `/${fromTop(gate)}${fs.statSync(gate).isDirectory() ? '/' : ''}`, files: files(gate) }));
+  // The scenarios of executable-spec are acceptance tests a human wrote or approved (§8): all .feature files, as one gate.
+  const features = (git('ls-files', '--cached', '--others', '--exclude-standard', '--', '*.feature') ?? '').split('\n').filter(Boolean);
+  const below = fromTop(path.join(project, 'x')).slice(0, -1);
+  if (features.length) checks.push({ shown: `/${below}**/*.feature`, files: features.map((f) => path.join(project, f)) });
   const missing = [];
-  for (const gate of existing) {
-    const shownGate = `/${fromTop(gate)}${fs.statSync(gate).isDirectory() ? '/' : ''}`;
-    const found = files(gate).map((f) => ownerOf(fromTop(f)));
-    if (found.every((o) => o.length)) ok(`${shownGate.padEnd(19)} ${[...new Set(found.flat())].join(' ')}`);
-    else missing.push(shownGate);
+  for (const gate of checks) {
+    const found = gate.files.map((f) => ownerOf(fromTop(f)));
+    if (found.every((o) => o.length)) ok(`${gate.shown.padEnd(19)} ${[...new Set(found.flat())].join(' ')}`);
+    else missing.push(gate.shown);
   }
   // doctor reads no remote settings, so it cannot see this.
   if (file) info('owners are asked only if the host requires it (GitHub: branch protection, "Require review from Code Owners")');
