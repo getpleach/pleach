@@ -91,6 +91,25 @@ test('install warns that the hooks will block the first commit of a repository w
   assert.match(r.stderr, /no commit yet.*block the first commit.*--no-verify/);
 });
 
+test('install looks for AGENTS.md as doctor does: at the repository root too, and readable (#118)', () => {
+  const dir = project();
+  const app = path.join(dir, 'app');
+  fs.mkdirSync(app);
+  fs.copyFileSync(path.join(dir, 'pleach.json'), path.join(app, 'pleach.json'));
+  assert.match(install('null', app).stderr, /has no AGENTS\.md, nor has its repository/);
+
+  // The repository's AGENTS.md is the one agents read for a project in a subdirectory.
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.doesNotMatch(install('null', app).stderr, /AGENTS\.md/);
+
+  // One that cannot be read (here a directory) is named, by its path from the project.
+  fs.rmSync(path.join(dir, 'AGENTS.md'));
+  fs.mkdirSync(path.join(dir, 'AGENTS.md'));
+  const r = install('null', app);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stderr, /warning: \.\.\/AGENTS\.md cannot be read \(not a regular file\), so agents miss its instructions/);
+});
+
 test('claude-code adapter: installs git hooks and merges the Stop hook into settings.local.json', () => {
   const dir = project();
   const file = path.join(dir, '.claude', 'settings.local.json');
