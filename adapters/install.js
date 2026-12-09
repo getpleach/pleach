@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { readAgents, shown } = require('../core/agents');
 
 const ADAPTERS = __dirname;
 const BIN = path.join(ADAPTERS, '..', 'bin', 'pleach.js');
@@ -126,4 +127,9 @@ try {
 } catch {
   console.warn('install: warning: this repository has no commit yet, and verify needs one: the pre-commit hook will block the first commit. Make it with git commit --no-verify, then run verify.');
 }
-if (!fs.existsSync(path.join(project, 'AGENTS.md'))) console.warn(`install: warning: ${project} has no AGENTS.md; agent instructions are part of the core`);
+// Looked for as doctor does: here or at the repository root, and readable.
+const agents = readAgents(project);
+if (!agents.length) console.warn(`install: warning: ${project} has no AGENTS.md, nor has its repository; agent instructions are part of the core`);
+for (const { file, error } of agents) {
+  if (error) console.warn(`install: warning: ${shown(project, file)} cannot be read (${error}), so agents miss its instructions`);
+}

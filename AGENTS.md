@@ -21,6 +21,7 @@ Current state: 0.1 (milestone "v0.1.0"); next are the milestones v0.2 and v0.3. 
 - `core/verify.js` — `verify` script (Node, no dependencies); tests in `test/`.
 - `core/findings.js` — reads a failed slot's report, for the findings `verify` prints.
 - `core/doctor.js` — `pleach doctor`: reads the project setup, runs no slot, writes nothing.
+- `core/agents.js` — finds and reads the `AGENTS.md` files of a project, for `pleach doctor` and `pleach install`.
 - `core/stats.js` — `pleach stats`: summarises `history.jsonl`, the one-line-per-run record `verify` keeps.
 - `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, each binding's `init.js` (which tools fill which slot) and `dependencies.js` (the dependencies a manifest declares).
 - `bindings/init.js` — `pleach init`: writes a starting `pleach.json`, never other project files.
