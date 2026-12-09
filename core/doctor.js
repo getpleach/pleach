@@ -42,8 +42,24 @@ const agentsFiles = () => {
   const found = [project, git('rev-parse', '--show-toplevel')].filter(Boolean).map((d) => path.join(d, 'AGENTS.md')).filter((f) => fs.existsSync(f));
   return found.filter((f, i) => found.findIndex((g) => fs.realpathSync(g) === fs.realpathSync(f)) === i);
 };
-const agentsFile = () => agentsFiles()[0];
-const shown = (f) => path.relative(fs.realpathSync(project), fs.realpathSync(f)) || f;
+// Only the folder is resolved: an AGENTS.md that links to CLAUDE.md is still shown as AGENTS.md.
+const shown = (f) => path.relative(fs.realpathSync(project), path.join(fs.realpathSync(path.dirname(f)), path.basename(f))) || f;
+// Every AGENTS.md read once, up front: its text, or the error code (a directory, no permission) that keeps agents out.
+// Only a regular file is read: reading a named pipe would wait for a writer, and doctor would hang. Opened without
+// blocking and checked on that same descriptor, so a file swapped for a pipe in between is not read either.
+const agents = agentsFiles().map((file) => {
+  try {
+    const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
+    try {
+      if (!fs.fstatSync(fd).isFile()) return { file, error: 'not a regular file' };
+      return { file, text: fs.readFileSync(fd, 'utf8') };
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (e) {
+    return { file, error: e.code ?? e.message };
+  }
+});
 
 function environment() {
   console.log('Environment');
@@ -55,9 +71,8 @@ function environment() {
   } catch (e) {
     bad(e.message);
   }
-  const agents = agentsFile();
-  if (agents) ok(path.relative(project, agents) || 'AGENTS.md');
-  else bad('no AGENTS.md: agent instructions are part of the core');
+  if (!agents.length) bad('no AGENTS.md: agent instructions are part of the core');
+  for (const { file, error } of agents) (error ? bad : ok)(`${shown(file)}${error ? `: cannot be read (${error}), so agents miss its instructions` : ''}`);
   // shortcut: recognises Pleach's own devcontainer by its firewall script; other sandboxes show as "no".
   if (fs.existsSync('/usr/local/bin/init-firewall.sh')) ok('inside the Pleach devcontainer');
   else info('not inside the Pleach devcontainer: the agent has your network and file access (see devcontainer/README.md)');
@@ -113,22 +128,16 @@ function slots() {
   }
   // The canary lives in two hand-written copies: a typo in either makes verify flag every commit (#98).
   // Matched as verify matches it: the trailer's name in any case (as git does), the value exactly, each a whole word.
-  // With no AGENTS.md, environment() has already counted that.
-  const files = agentsFiles();
-  if (config.canary && files.length) {
+  // Only the readable AGENTS.md: environment() has already counted a missing or unreadable one.
+  const readable = agents.filter((a) => !a.error);
+  if (config.canary && agents.length && !readable.length) info(`canary              not checked: no AGENTS.md can be read`);
+  if (config.canary && readable.length) {
     const { trailer, value } = config.canary;
     const anyCase = [...trailer].map((c) => (/[a-z]/i.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}]` : c)).join('');
     const asked = new RegExp(`(^|[^A-Za-z0-9-])${anyCase}:[ \\t]*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s\`'".,;:)])`, 'm');
-    const found = files.find((f) => {
-      try {
-        return asked.test(fs.readFileSync(f, 'utf8'));
-      } catch (e) {
-        bad(`canary              cannot read ${shown(f)}: ${e.message}`);
-        return false;
-      }
-    });
-    if (found) ok(`canary              ${trailer} trailer, asked for in ${shown(found)}`);
-    else bad(`canary              ${files.map(shown).join(', ')}: no line asks for the ${trailer} trailer with the value in pleach.json: verify would flag every commit`);
+    const found = readable.find((a) => asked.test(a.text));
+    if (found) ok(`canary              ${trailer} trailer, asked for in ${shown(found.file)}`);
+    else bad(`canary              ${readable.map((a) => shown(a.file)).join(', ')}: no line asks for the ${trailer} trailer with the value in pleach.json: verify would flag every commit`);
   }
   const ignored = spawnSync('git', ['check-ignore', '-q', `${reportsDir}/`], { cwd: project }).status === 0;
   if (!ignored) bad(`${reportsDir}/ is not ignored by git: add it (or .pleach/) to .gitignore`);
