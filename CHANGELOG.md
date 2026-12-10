@@ -4,6 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `pleach init` fills the Java `format` slot with Spring Java Format (`spring-javaformat-maven-plugin`) when the pom has it and no Spotless: `bindings/java/spring-javaformat-check.js` runs `spring-javaformat:validate` and writes the same JSON report as Spotless, with paths relative to the project.
+
 ## 0.2.0
 
 New checks that do not depend on the benchmark: a canary for lost instructions, new dependencies looked up in their registry, code owners on the gates, and executable specs. `verify` now contacts the network: for each new direct dependency it asks the package manager's registry, sending only the names, and says "not checked" when there is no answer in 5 seconds. It never changes the result.

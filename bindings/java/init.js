@@ -63,7 +63,9 @@ function slots(dir) {
   return {
     format: has('spotless-maven-plugin')
       ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/java/spotless-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
-      : { hint: 'add spotless-maven-plugin to pom.xml' },
+      : has('spring-javaformat-maven-plugin')
+        ? { slot: { status: 'native', command: 'node "$PLEACH_BINDINGS/java/spring-javaformat-check.js" .pleach/reports/format.json', report: { format: 'json' } } }
+        : { hint: 'add spotless-maven-plugin (or spring-javaformat-maven-plugin) to pom.xml' },
     'static-analysis':
       has('maven-checkstyle-plugin') && /<outputFileFormat>\s*sarif\s*</.test(pom)
         ? { slot: staticAnalysis, hint: staticHints }

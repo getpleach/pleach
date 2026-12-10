@@ -23,7 +23,7 @@ npx @getpleach/cli init
 It writes `pleach.json`, pinned to the exact Pleach version, and prints one line per slot:
 
 ```
-  format              empty    add spotless-maven-plugin to pom.xml
+  format              empty    add spotless-maven-plugin (or spring-javaformat-maven-plugin) to pom.xml
   static-analysis     empty    add maven-checkstyle-plugin with SARIF output ...
   architecture-rules  empty    add archunit-junit5 and an ArchUnit test
   unit-tests          native
@@ -59,7 +59,7 @@ From [`examples/java`](../examples/java):
 
 | Slot | Copy |
 |---|---|
-| `format` | `spotless-maven-plugin` with `<googleJavaFormat/>` (`pom.xml`) |
+| `format` | `spotless-maven-plugin` with `<googleJavaFormat/>` (`pom.xml`), or `spring-javaformat-maven-plugin` for the Spring style (used only when the pom has no Spotless) |
 | `static-analysis` | `maven-checkstyle-plugin` with `outputFileFormat` `sarif`, plus `checkstyle.xml`; Error Prone in `maven-compiler-plugin` with `-Werror`; `maven-pmd-plugin` with `pmd.xml` (size and complexity limits), and an execution `cpd` with `<format>xml</format>` for duplicated code. Checkstyle's `outputFile` and PMD's `targetDirectory` both in `.pleach/reports/static-analysis/` (`pom.xml`) |
 | `architecture-rules` | `archunit-junit5` (test scope) and a test class that imports `com.tngtech.archunit` |
 | `unit-tests` | any other `*Test.java` class (JUnit) |
@@ -106,7 +106,7 @@ One line per slot, then the result: exit `0` pass, `1` a check failed, `2` misco
 
 | Slot | Where to look |
 |---|---|
-| `format` | `.pleach/reports/format.json` lists the unformatted files; fix with `mvn spotless:apply` or `prettier --write .` |
+| `format` | `.pleach/reports/format.json` lists the unformatted files; fix with `mvn spotless:apply`, `mvn spring-javaformat:apply` or `prettier --write .` |
 | `static-analysis`, `secrets`, `sast` | the slot's `.sarif` file in `.pleach/reports/`, and the tool output |
 | Java tests | `.pleach/reports/architecture-rules/` and `.pleach/reports/unit-tests/` (Surefire's XML, copied from `target/surefire-reports/`); a compile error shows up as `error` on both test slots |
 | npm tests | `.pleach/reports/<slot>.xml` |

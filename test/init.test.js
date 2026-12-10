@@ -267,3 +267,11 @@ test('init fills executable-spec with the Cucumber scenarios, kept out of unit-t
   init(none);
   assert.ok(!('executable-spec' in read(none).slots));
 });
+
+test('init fills format with Spring Java Format when the pom has no Spotless', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'pom.xml'), '<project><artifactId>spring-javaformat-maven-plugin</artifactId></project>');
+  const r = init(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(read(dir).slots.format.command, 'node "$PLEACH_BINDINGS/java/spring-javaformat-check.js" .pleach/reports/format.json');
+});

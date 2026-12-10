@@ -33,7 +33,7 @@ Each slot in a project has exactly one status:
 
 | Slot | Core? | Report format | Java binding | React/TS binding | Generic fallback |
 |---|---|---|---|---|---|
-| `format` | yes | JSON (list of unformatted files) | Spotless | Prettier | — |
+| `format` | yes | JSON (list of unformatted files) | Spotless or Spring Java Format | Prettier | — |
 | `static-analysis` | yes | SARIF | Error Prone, Checkstyle, PMD | ESLint (incl. size and complexity rules), `tsc --strict`, jscpd | Semgrep |
 | `architecture-rules` | yes | SARIF or JUnit XML | ArchUnit | dependency-cruiser, eslint-plugin-boundaries | ast-grep |
 | `unit-tests` | yes | JUnit XML | JUnit | Vitest + Testing Library | — |
