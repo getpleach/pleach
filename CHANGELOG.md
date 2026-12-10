@@ -4,6 +4,10 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+## 0.2.1
+
+Spring Java Format in the Java `format` slot. Upgrading, after moving the pin to this version: run `pleach install` again for every adapter you use (the hooks have the version written in). On a project formatted with Spring Java Format and an empty `format` slot, run `pleach init` in a copy, or copy the slot from its output.
+
 - `pleach init` fills the Java `format` slot with Spring Java Format (`spring-javaformat-maven-plugin`) when the pom has it and no Spotless: `bindings/java/spring-javaformat-check.js` runs `spring-javaformat:validate` and writes the same JSON report as Spotless, with paths relative to the project.
 
 ## 0.2.0
