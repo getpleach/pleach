@@ -103,6 +103,21 @@ pleach/
 
 Tier classification should itself become deterministic where possible (e.g. touched paths, impact analysis, dependency changes).
 
+### Human-reviewable — (proposed)
+
+Every tier assumes a human *can* review the change, even when nobody does: an option kept open, which also constrains how the agent writes. A change is human-reviewable when a reviewer can decide whether to accept it in bounded time without redoing the work, that is, answer four questions:
+
+1. **What changed?** A small diff with one concern. A refactoring mixed with a feature is unreadable even when short.
+2. **Why?** Every change traces to the task; anything outside it is absent or declared (#131).
+3. **What can it break?** The code follows patterns the project already has. A new abstraction asks for a new mental model, and that is where review gets expensive.
+4. **What proves it works?** The reviewer checks evidence (tests, specs) instead of running the code in their head.
+
+If one is missing, the review becomes a reconstruction of the reasoning.
+
+- It is a property of the change and of the reviewer. The same diff is clear to someone who knows the code and opaque to someone who has not touched it in months; if agents write everything, the ability to review decays unless it is exercised (comprehension debt, #138).
+- Review is the fallback, not the main mechanism: the stronger the automated verification, the less needs reading (#138). It covers what checks cannot see: intent, design, whether it is the right thing to do.
+- Part of it is computational: diff size, files touched, changes outside the declared scope, several concerns in one commit. The rest (pattern fit, clarity of intent, test quality) needs judgment; an inferential check can at most flag it.
+
 ## 6. Slots (abstract layer) — (proposed)
 
 A **slot** is a capability with a contract: a command, an exit code and a report format (JUnit XML, SARIF or JSON). Bindings fill slots. An unfilled slot is **visible**, never silent.
