@@ -14,7 +14,13 @@ Every slot, whatever fills it, exposes:
 | Exit code | `0` pass, `1` the check found failures, `2` misconfiguration (tool missing, bad config) (mirrors `verify`) |
 | Report | a machine-readable file in one of: JUnit XML, SARIF, JSON; or a directory of such files (e.g. one JUnit file per test class) |
 
-The exit code decides pass/fail; the report explains it. A slot whose exit code and report disagree is a misconfiguration.
+The exit code decides pass/fail; the report explains it. A slot whose exit code and report disagree is a misconfiguration. After an exit `0`, `verify` reads the report and makes the slot an `error` when:
+
+- a report file cannot be read in its format (empty, not JSON, not JUnit XML), or a SARIF file has no run;
+- a JUnit test failed, or no test ran at all (no test is fine for a `changedOnly` command);
+- the `format` report lists unformatted files.
+
+SARIF results do not count: a tool's own threshold may let some through (e.g. PMD's `failurePriority`).
 
 ## Status values
 

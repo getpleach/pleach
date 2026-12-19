@@ -58,6 +58,40 @@ test('a stale report from an earlier run does not count', () => {
   assert.strictEqual(verify(dir).code, 2);
 });
 
+test('exit 0 with a report that does not show a pass is an error', () => {
+  const ok = '<testsuite><testcase name="a"/></testsuite>';
+  const none = '<testsuites></testsuites>';
+  const bad = '<testsuite><testcase name="a"><failure message="boom"/></testcase></testsuite>';
+  const error = JSON.stringify({ runs: [{ results: [{ ruleId: 'R', level: 'error', message: { text: 'x' } }] }] });
+  const EXT = { 'junit-xml': 'xml', sarif: 'sarif', json: 'json' };
+  // [format, report files, what verify says, or null for a pass, slot command under --changed-only]
+  const cases = [
+    ['junit-xml', [''], /a0\.xml is not JUnit XML/],
+    ['junit-xml', [none], /no test ran/],
+    ['junit-xml', [ok, bad], /a1\.xml lists 1 failed: a: boom/],
+    ['junit-xml', [none, ok], null],
+    ['junit-xml', [none], null, true],
+    ['junit-xml', [bad], /lists 1 failed/, true],
+    ['sarif', [''], /a0\.sarif cannot be read/],
+    ['sarif', ['{"runs":[]}'], /has no SARIF run/],
+    ['sarif', [error], null],
+    ['json', [''], /a0\.json cannot be read/],
+    ['json', ['{"unformatted":["b.js"]}'], /lists 1 failed: b\.js is not formatted/],
+    ['json', ['\uFEFF{"score":50}'], null],
+  ];
+  for (const [format, files, message, changed] of cases) {
+    const command = 'mkdir -p .pleach/reports/out && cp in/* .pleach/reports/out/';
+    const dir = project({ 'unit-tests': { status: 'native', command, ...(changed && { changedOnly: command }), report: { format, path: '.pleach/reports/out/' } } });
+    fs.mkdirSync(path.join(dir, 'in'));
+    files.forEach((text, i) => fs.writeFileSync(path.join(dir, 'in', `a${i}.${EXT[format]}`), text));
+    const { code, run, stderr } = verify(dir, '--slot', 'unit-tests', ...(changed ? ['--changed-only'] : []));
+    const label = `${format} ${JSON.stringify(files)}`;
+    assert.strictEqual(code, message ? 2 : 0, `${label}: ${stderr}`);
+    assert.strictEqual(run.slots[0].outcome, message ? 'error' : 'pass', label);
+    if (message) assert.match(stderr, message);
+  }
+});
+
 test('misconfiguration: exit 2 and no run.json', () => {
   const dir = project();
   const config = JSON.parse(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'));
@@ -173,8 +207,8 @@ test('run: on-demand is refused on a core slot and must be a known value', () =>
 });
 
 test('--changed-only: nothing changed skips every slot; a changedOnly command gets the changed files', () => {
-  // The changedOnly command copies the list of changed files into its report.
-  const listing = { status: 'native', command: 'node slot.js 0 .pleach/reports/format.json', changedOnly: 'cp "$PLEACH_CHANGED_FILES" .pleach/reports/format.json && test -n "$PLEACH_BASE"', report: { format: 'json' } };
+  // The changedOnly command keeps a copy of the list of changed files.
+  const listing = { status: 'native', command: 'node slot.js 0 .pleach/reports/format.json', changedOnly: 'cp "$PLEACH_CHANGED_FILES" .pleach/seen.txt && node slot.js 0 .pleach/reports/format.json && test -n "$PLEACH_BASE"', report: { format: 'json' } };
   const dir = project({ format: listing, 'unit-tests': slot(1, 'unit-tests') });
   fs.writeFileSync(path.join(dir, '.gitignore'), '.pleach/\n'); // unchanged
   let r = verify(dir, '--changed-only');
@@ -190,7 +224,7 @@ test('--changed-only: nothing changed skips every slot; a changedOnly command ge
   assert.strictEqual(r.code, 1, 'the other slots run whole');
   const format = r.run.slots.find((s) => s.name === 'format');
   assert.strictEqual(format.changedOnly, 'files');
-  assert.strictEqual(fs.readFileSync(path.join(dir, '.pleach', 'reports', 'format.json'), 'utf8'), 'new.txt\n', 'deleted files are not listed');
+  assert.strictEqual(fs.readFileSync(path.join(dir, '.pleach', 'seen.txt'), 'utf8'), 'new.txt\n', 'deleted files are not listed');
   assert.strictEqual(r.run.slots.find((s) => s.name === 'unit-tests').outcome, 'fail');
 
   assert.strictEqual(verify(dir).run.slots.find((s) => s.name === 'format').changedOnly, undefined, 'plain verify runs command');
