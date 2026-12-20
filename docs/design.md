@@ -269,6 +269,10 @@ Still open, each tracked by an issue:
 - Whether Gherkin specs pay off over the core checks alone (core-only vs core + Gherkin): the first benchmark answers it (#8). The `executable-spec` slot ships in v0.2 regardless (#97).
 - Whether the decision layer should route changes on its own: it starts rule-based, in shadow mode, logging agreement with human decisions (#107).
 
+A direction, not tracked yet:
+
+- **Chained factories: portable evidence.** Patrick Debois frames software factories as one factory engine, many factory pipelines (domain, context, skills, loops), a library of reusable components and, eventually, factories chained across teams, departments, suppliers and customers. The first three map onto Pleach: the agent is the engine (replaceable, hence agent-agnostic), bindings and presets are the pipelines (#101, #102), slots and binding helpers are the components. Chaining is where Pleach stops today. Whoever receives work from another factory cannot trust its model or its process, only the evidence that comes with the work: the premise of Pleach (trust from output that is cheap to verify), across an organization's boundary. That needs evidence that travels, since `run.json` is not signed and a hand-written one cannot be told apart, and an entry contract the receiver can run on its own side ("these slots pass, with these tools"): one `verify`, everywhere, between two organizations. The supply chain already has the pattern: signed attestations (SLSA, in-toto) of how an artifact was built; the equivalent here would attest how it was verified.
+
 ## 16. Suggested next steps
 
 The first steps (`AGENTS.md`, `core/slots.md`, the config and `run.json` schemas, `verify` on a Java and a React sample, the devcontainer, the Claude Code and `null` adapters) are done. The work left is tracked in [milestones](https://github.com/getpleach/pleach/milestones):
