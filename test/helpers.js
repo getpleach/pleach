@@ -8,7 +8,7 @@ const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', '
 
 // Fake slot: `node slot.js <exitCode> [reportPath]` writes the report (if given) and exits.
 const SLOT_JS = `const [code, report] = process.argv.slice(2);
-if (report) require('fs').writeFileSync(report, '{}');
+if (report) require('fs').writeFileSync(report, '{"runs":[{}]}');
 process.exit(Number(code));`;
 
 const slot = (code, name, writeReport = true) => ({

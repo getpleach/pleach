@@ -4,6 +4,10 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+`verify` is stricter: a slot that passed with an empty or contradictory report is now an error (exit `2`).
+
+- `verify` reads the report of a slot that exits `0`, and makes the slot an `error` when the report cannot be read in its format, a SARIF file has no run, a JUnit test failed or no test ran, or the `format` report lists unformatted files. Until now it only checked that the report existed. A test slot that passes with no tests (e.g. Vitest's `--passWithNoTests`) now fails: add a test, or mark an optional slot `empty`. SARIF results do not count, because a tool's own threshold may let some through.
+
 ## 0.2.1
 
 Spring Java Format in the Java `format` slot. Upgrading, after moving the pin to this version: run `pleach install` again for every adapter you use (the hooks have the version written in). On a project formatted with Spring Java Format and an empty `format` slot, run `pleach init` in a copy, or copy the slot from its output.
