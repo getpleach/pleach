@@ -279,8 +279,8 @@ The first steps (`AGENTS.md`, `core/slots.md`, the config and `run.json` schemas
 
 1. **v0.1.0** — a Java or React/TS project installs Pleach from npm and gets `verify` in git hooks, CI and the devcontainer, without reading Pleach source.
 2. **v0.2** — new checks in `verify` that do not depend on the benchmark: canary trailer (#98), slopsquatting (#99), CODEOWNERS on gates (#100), `executable-spec` (#97).
-3. **v0.3** — distribution: Copier template (#101), native packages (#102), Claude Code plugin (#103).
-4. **Later** — research, or work that depends on the first benchmark (#8): holdout tests (#104), hand-off files (#105), upgrades that rerun the benchmark (#106), decision layer (#107), code graph (#108), domain DSLs (#109), property-based testing (#69).
+3. **v0.3** — the person using Pleach: does it work, is it useful, does it keep its promise? The checkpoint (#125) with Pleach used directly, one Pleach per system (#141), findings that say how to fix (#132), and what that use brings up.
+4. **Later** — distribution, once what we distribute is understandable: Copier template (#101), native packages (#102), Claude Code plugin (#103). Research, or work that depends on the first benchmark (#8): holdout tests (#104), hand-off files (#105), upgrades that rerun the benchmark (#106), decision layer (#107), code graph (#108), domain DSLs (#109), property-based testing (#69).
 
 ## 17. References
 
