@@ -24,6 +24,17 @@ Pleach is a personal project. It started from an experiment (Rootology, a small 
 
 **Trust is not confidence in the model. Trust is output that is cheap to verify.**
 
+**Who it is for:** anyone who builds software with a coding agent, from experienced developers to people who do not write code. The aim is to bring as many of them as possible to work with agents knowingly, aware of their limits and risks.
+
+Pleach must therefore not become a black box itself. Whoever uses it can answer, without reading its code or asking its authors:
+
+- What does it check, and why?
+- What did it do while the agent worked: when did it stop it, and for what reason?
+- What does it **not** check, so where do I still have to look?
+- What do I do now?
+
+**No added friction, no hidden decisions.** Defaults suit someone who never opens `pleach.json`, and messages say what to do in plain words. When a check is skipped, postponed or changed, Pleach says so: a "pass" that hides what did not run invites more trust than it has earned.
+
 In scope:
 - Agents that write, refactor and test code (Claude Code, Copilot CLI, Goose, OpenCode, ...).
 
