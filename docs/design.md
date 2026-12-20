@@ -24,6 +24,17 @@ Pleach is a personal project. It started from an experiment (Rootology, a small 
 
 **Trust is not confidence in the model. Trust is output that is cheap to verify.**
 
+**Who it is for:** anyone who builds software with a coding agent, from experienced developers to people who do not write code. The aim is to bring as many of them as possible to work with agents knowingly, aware of their limits and risks.
+
+Pleach must therefore not become a black box itself. Whoever uses it can answer, without reading its code or asking its authors:
+
+- What does it check, and why?
+- What did it do while the agent worked: when did it stop it, and for what reason?
+- What does it **not** check, so where do I still have to look?
+- What do I do now?
+
+**No added friction, no hidden decisions.** Defaults suit someone who never opens `pleach.json`, and messages say what to do in plain words. When a check is skipped, postponed or changed, Pleach says so: a "pass" that hides what did not run invites more trust than it has earned.
+
 In scope:
 - Agents that write, refactor and test code (Claude Code, Copilot CLI, Goose, OpenCode, ...).
 
@@ -102,6 +113,23 @@ pleach/
 | T2 | schema, public APIs, security, new dependencies, CI/gate changes | agent proposes, human decides |
 
 Tier classification should itself become deterministic where possible (e.g. touched paths, impact analysis, dependency changes).
+
+### Human-reviewable — (proposed)
+
+Every tier assumes a human *can* review the change, even when nobody does: an option kept open, which also constrains how the agent writes. A change is human-reviewable when a reviewer can decide whether to accept it in bounded time without redoing the work, that is, answer four questions:
+
+1. **What changed?** A small diff with one concern. A refactoring mixed with a feature is unreadable even when short.
+2. **Why?** Every change traces to the task; anything outside it is absent or declared (#131).
+3. **What can it break?** The code follows patterns the project already has. A new abstraction asks for a new mental model, and that is where review gets expensive.
+4. **What proves it works?** The reviewer checks evidence (tests, specs) instead of running the code in their head.
+
+If one is missing, the review becomes a reconstruction of the reasoning.
+
+- It is a property of the change and of the reviewer. The same diff is clear to someone who knows the code and opaque to someone who has not touched it in months; if agents write everything, the ability to review decays unless it is exercised (comprehension debt, #138).
+- Reviewing well takes experience: knowing where to look first (boundaries and external input, error paths, shared state and concurrency, irreversible operations, tests that assert nothing, what the diff leaves out). It grows by writing code and being reviewed, the path agents let a developer skip, yet with an agent everyone reviews from day one. A review that only looks done is worse than none: whoever comes next trusts that someone looked. The harness helps in two ways. The ratchet turns what experienced reviewers check every time into checks, so review covers less. And `verify`'s warnings (deleted tests, new dependencies, the canary) point the reviewer at sensitive spots without blocking; a per-change list of the sensitive areas touched would extend that (#138). For someone learning, such a list is a guide to learn from, not a substitute for judgment.
+- Review is the fallback, not the main mechanism: the stronger the automated verification, the less needs reading (#138). It covers what checks cannot see: intent, design, whether it is the right thing to do.
+- Refactoring and behavior changes go in separate commits ("two hats", Fowler; Kent Beck, *Tidy First?*), with or without agents. Each has a cheap proof: a refactoring keeps the existing tests passing with their assertions unchanged; a behavior change brings new tests. Mixed, neither proof holds, and a weakened test hides among legitimate updates (#130). Agents mix by default, improving whatever they pass through, so it matters more with them. Two limits: small tidyings in the lines being changed anyway are fine, and a refactoring that changes an API touches tests mechanically (call sites, not assertions). A commit declared as a refactoring (e.g. with a trailer, like the canary) could be checked for both: tests pass, no assertion changed, no test deleted.
+- Part of it is computational: diff size, files touched, changes outside the declared scope, several concerns in one commit. The rest (pattern fit, clarity of intent, test quality) needs judgment; an inferential check can at most flag it.
 
 ## 6. Slots (abstract layer) — (proposed)
 
@@ -252,14 +280,18 @@ Still open, each tracked by an issue:
 - Whether Gherkin specs pay off over the core checks alone (core-only vs core + Gherkin): the first benchmark answers it (#8). The `executable-spec` slot ships in v0.2 regardless (#97).
 - Whether the decision layer should route changes on its own: it starts rule-based, in shadow mode, logging agreement with human decisions (#107).
 
+A direction, not tracked yet:
+
+- **Chained factories: portable evidence.** Patrick Debois frames software factories as one factory engine, many factory pipelines (domain, context, skills, loops), a library of reusable components and, eventually, factories chained across teams, departments, suppliers and customers. The first three map onto Pleach: the agent is the engine (replaceable, hence agent-agnostic), bindings and presets are the pipelines (#101, #102), slots and binding helpers are the components. Chaining is where Pleach stops today. Whoever receives work from another factory cannot trust its model or its process, only the evidence that comes with the work: the premise of Pleach (trust from output that is cheap to verify), across an organization's boundary. That needs evidence that travels, since `run.json` is not signed and a hand-written one cannot be told apart, and an entry contract the receiver can run on its own side ("these slots pass, with these tools"): one `verify`, everywhere, between two organizations. The supply chain already has the pattern: signed attestations (SLSA, in-toto) of how an artifact was built; the equivalent here would attest how it was verified.
+
 ## 16. Suggested next steps
 
 The first steps (`AGENTS.md`, `core/slots.md`, the config and `run.json` schemas, `verify` on a Java and a React sample, the devcontainer, the Claude Code and `null` adapters) are done. The work left is tracked in [milestones](https://github.com/getpleach/pleach/milestones):
 
 1. **v0.1.0** — a Java or React/TS project installs Pleach from npm and gets `verify` in git hooks, CI and the devcontainer, without reading Pleach source.
 2. **v0.2** — new checks in `verify` that do not depend on the benchmark: canary trailer (#98), slopsquatting (#99), CODEOWNERS on gates (#100), `executable-spec` (#97).
-3. **v0.3** — distribution: Copier template (#101), native packages (#102), Claude Code plugin (#103).
-4. **Later** — research, or work that depends on the first benchmark (#8): holdout tests (#104), hand-off files (#105), upgrades that rerun the benchmark (#106), decision layer (#107), code graph (#108), domain DSLs (#109), property-based testing (#69).
+3. **v0.3** — the person using Pleach: does it work, is it useful, does it keep its promise? The checkpoint (#125) with Pleach used directly, one Pleach per system (#141), findings that say how to fix (#132), and what that use brings up.
+4. **Later** — distribution, once what we distribute is understandable: Copier template (#101), native packages (#102), Claude Code plugin (#103). Research, or work that depends on the first benchmark (#8): holdout tests (#104), hand-off files (#105), upgrades that rerun the benchmark (#106), decision layer (#107), code graph (#108), domain DSLs (#109), property-based testing (#69).
 
 ## 17. References
 
