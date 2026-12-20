@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const { version } = require('../package.json');
-const { findings } = require('./findings');
+const { findings, contradiction } = require('./findings');
 
 const CORE = ['format', 'static-analysis', 'architecture-rules', 'unit-tests', 'secrets', 'sast'];
 const STATUSES = ['native', 'generic', 'prose-only', 'empty'];
@@ -233,6 +233,13 @@ async function newDependencies(root, base, bindings = []) {
 
 const isRequired = (name, slot) => CORE.includes(name) || slot.required === true;
 
+// The files of a slot's report: the report itself, or the reports in its directory.
+function reportFiles(report, root) {
+  const at = path.resolve(root, report.path);
+  if (!fs.existsSync(at)) return [];
+  return report.path.endsWith('/') ? fs.readdirSync(at).filter((f) => isReport(f, report.format)).sort().map((f) => path.join(at, f)) : [at];
+}
+
 function runSlot(name, slot, root, reportsDir, changed) {
   const result = { name, status: slot.status, required: isRequired(name, slot) };
   if (changed && !changed.any) return { ...result, outcome: 'not-run', changedOnly: 'unchanged' };
@@ -256,21 +263,23 @@ function runSlot(name, slot, root, reportsDir, changed) {
   const run = spawnSync(onChanged ? slot.changedOnly : slot.command, { shell: true, cwd: root, stdio: ['ignore', 2, 2], env });
   const exitCode = run.status ?? -1; // null when killed by a signal
   let outcome = exitCode === 0 ? 'pass' : exitCode === 1 ? 'fail' : 'error';
-  const wrote = isDir
-    ? fs.existsSync(reportFile) && fs.readdirSync(reportFile).some((f) => isReport(f, format))
-    : fs.existsSync(reportFile);
-  if (!wrote) {
+  const files = reportFiles(report, root);
+  if (!files.length) {
     console.error(`verify: slot '${name}' wrote no report at ${report.path}${isDir ? `*.${EXT[format]}` : ''}`);
     outcome = 'error';
+  } else if (outcome === 'pass') {
+    const reason = contradiction(files, format, onChanged);
+    if (reason) {
+      console.error(`verify: slot '${name}' exited 0, but its report at ${report.path} does not show a pass: ${reason}`);
+      outcome = 'error';
+    }
   }
   return { ...result, outcome, exitCode, durationMs: Date.now() - started, report, ...(onChanged && { changedOnly: 'files' }) };
 }
 
 // Indented, under the slot's line: the Stop hook reads the slot lines.
 function printFindings({ report }, root) {
-  const at = path.resolve(root, report.path);
-  const files = report.path.endsWith('/') ? fs.readdirSync(at).filter((f) => isReport(f, report.format)).sort().map((f) => path.join(at, f)) : [at];
-  const found = findings(files, report.format, root);
+  const found = findings(reportFiles(report, root), report.format, root);
   for (const line of found.slice(0, FINDINGS_MAX)) console.log(`  ${line}`);
   if (found.length > FINDINGS_MAX) console.log(`  ... ${found.length - FINDINGS_MAX} more in ${report.path}`);
 }

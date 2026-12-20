@@ -159,7 +159,7 @@
         "status": { "enum": ["native", "generic", "prose-only", "empty"] },
         "required": { "type": "boolean" },
         "outcome": {
-          "description": "pass/fail/error from the exit code; not-run for prose-only/empty slots or slots skipped by --slot.",
+          "description": "pass/fail/error from the exit code, error also when the report is missing or contradicts an exit 0; not-run for prose-only/empty slots or slots skipped by --slot.",
           "enum": ["pass", "fail", "error", "not-run"]
         },
         "run": { "description": "Set on an on-demand slot that was skipped (outcome not-run); it does not decide the result.", "const": "on-demand" },

@@ -1,6 +1,7 @@
 'use strict';
-// What a failed slot's report says, one line per finding, for verify's text output (#76): some tools
+// What a slot's report says. Of a failed slot, one line per finding, for verify's text output (#76): some tools
 // write the file and rule only in the report, so whoever fixes the failure could not see them.
+// Of a passed slot, whether the report contradicts the pass.
 const fs = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
@@ -67,4 +68,27 @@ function findings(files, format, root) {
   });
 }
 
-module.exports = { findings };
+// Why a report cannot back an exit code 0, or undefined when it can. `partial`: the slot checked only the changed
+// files, so it may have had no test to run.
+// shortcut: SARIF results are not looked at, since a tool's own threshold (PMD's failurePriority) lets errors pass; upgrade if a tool is found to hide failures there.
+function contradiction(files, format, partial) {
+  let tests = 0;
+  for (const file of files) {
+    const name = path.basename(file);
+    let failed;
+    try {
+      const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      if (format === 'junit-xml') {
+        if (!/<testsuites?[\s/>]/.test(text)) return `${name} is not JUnit XML`;
+        tests += (text.match(/<testcase[\s/>]/g) ?? []).length;
+      } else if (format === 'sarif' && !JSON.parse(text).runs?.length) return `${name} has no SARIF run`;
+      failed = format === 'sarif' ? [] : READERS[format](text);
+    } catch (e) {
+      return `${name} cannot be read: ${oneLine(e.message)}`;
+    }
+    if (failed.length) return `${name} lists ${failed.length} failed: ${oneLine(failed[0])}`;
+  }
+  if (format === 'junit-xml' && !tests && !partial) return 'no test ran';
+}
+
+module.exports = { findings, contradiction };
