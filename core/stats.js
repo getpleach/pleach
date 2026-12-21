@@ -36,6 +36,10 @@ function summarize(lines) {
     stopHookBlocks: lines.filter((r) => r.trigger === 'agent' && (r.outcome === 'fail' || (r.outcome === 'error' && Object.values(r.slots ?? {}).some(([o]) => o === 'fail')))).length,
     byTrigger,
     bySlot,
+    // Distinct warnings: the same deleted test or new dependency shows on every run of its branch.
+    warnings: Object.fromEntries(
+      ['deletedTests', 'newDependencies', 'canary'].map((k) => [k, new Set(lines.flatMap((r) => r.warnings?.[k] ?? [])).size]),
+    ),
   };
 }
 
@@ -61,7 +65,9 @@ function printText(s, file, skipped) {
     return;
   }
   console.log(`stats: ${s.runs} runs, ${s.from} to ${s.to} (${file})${skipped ? `, ${skipped} unreadable lines skipped` : ''}`);
-  console.log(`Stop hook blocks: ${s.stopHookBlocks}\n`);
+  console.log(`Stop hook blocks: ${s.stopHookBlocks}`);
+  const w = s.warnings;
+  console.log(`Warnings (distinct): ${w.deletedTests} deleted tests, ${w.newDependencies} new dependencies, ${w.canary} commits without the canary\n`);
   console.log(`${'trigger'.padEnd(12)}${['runs', 'pass', 'fail', 'error'].map((h) => h.padStart(7)).join('')}`);
   for (const [name, t] of Object.entries(s.byTrigger)) {
     console.log(`${name.padEnd(12)}${[t.runs, t.pass, t.fail, t.error].map((n) => String(n).padStart(7)).join('')}`);
