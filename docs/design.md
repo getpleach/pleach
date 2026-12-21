@@ -24,7 +24,7 @@ Pleach is a personal project. It started from an experiment (Rootology, a small 
 
 **Trust is not confidence in the model. Trust is output that is cheap to verify.**
 
-**Who it is for:** anyone who builds software with a coding agent, from experienced developers to people who do not write code. The aim is to bring as many of them as possible to work with agents knowingly, aware of their limits and risks.
+**Who it is for:** anyone who builds software with a coding agent, from experienced developers to people who do not write code. The aim is to bring as many of them as possible to work with agents knowingly, aware of their limits and risks. Pleach helps them judge the quality of the agent's work; it cannot close the technical or business knowledge gap between a person and their software, and does not try to (#150).
 
 Pleach must therefore not become a black box itself. Whoever uses it can answer, without reading its code or asking its authors:
 
