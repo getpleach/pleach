@@ -200,6 +200,7 @@ Spec weight scales with tier: T0 none, T1 short, T2 full and human-reviewed. Pro
 - Prefer **internal DSLs** first (typed, compiler-validated, models know the host language). External DSLs (grammar + parser) only when expressiveness demands it; then grammar and examples must be in context.
 - Constrained decoding is a generation-time constraint and needs control of inference (local models, providers accepting grammars). Validate-after (parser/type checker) works with any agent and is the default.
 - Development rules are encoded as checks (architecture rules, lint), not as a knowledge graph of rules.
+- **Domain density** (Adam Bien): every package, type, identifier and line carries domain meaning or what the language and framework require; the rest is noise. `Order.cancel()` with `Status.PAID` and `Status.REFUND_PENDING` states a rule that `OrderManagerImpl.process(OrderDTO data)` with `setStatus(5)` hides. It matters more for agents than for people: noise costs context, a concept with one name everywhere is found by one text search, an unstated rule gets filled in from training data, and noise in the code reappears in the code the agent writes. Some signals are checkable (magic numbers, empty suffixes such as `Manager`, `Impl`, `Util`); the rest is review. A possible check of our own, not tracked yet: one name per concept, from the `.feature` files to the code and the tests.
 
 ## 9. Code graph — optional
 
@@ -299,4 +300,5 @@ The first steps (`AGENTS.md`, `core/slots.md`, the config and `run.json` schemas
 - Unmesh Gundecha, "DSLs Enable Reliable Use of LLMs" — martinfowler.com.
 - Frank Coyle, "Why Do Agentic Systems Require Ontologies?" (runtime validation; out of scope here, kept as background).
 - Addy Osmani, "Agentic Code Quality" (quality lives in the constraints around agents).
+- Adam Bien, "Domain Density: Low-Noise Code For Humans And Coding Agents" — https://www.linkedin.com/posts/adam-bien_java-airhacks-share-7540656721380151296-H2tz/ (full text on adambien.blog).
 - CodeGraph (colbymchenry/codegraph) — pre-indexed code knowledge graph over MCP.

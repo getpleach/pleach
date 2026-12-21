@@ -18,6 +18,8 @@ This page maps common principles to checks for each binding. `examples/java` and
 
 ## Approximated: signals, not proof
 
+Domain density (`docs/design.md` §8): names that carry no domain meaning leave the agent to guess the rules, and it copies them into new code. Magic numbers are an existing rule (Checkstyle `MagicNumber`, ESLint `no-magic-numbers`), and so are banned name suffixes (`Manager`, `Impl`, `Util`, `Helper`: an ArchUnit or ESLint naming rule with a list per project). Neither is in the samples yet. They catch the noise, not whether a name is the right one.
+
 Single responsibility and cohesion have no exact check. Fan-out (how many classes a class depends on) and cohesion metrics (LCOM: do a class's methods use the same fields?) point at suspects without proving anything. Ratchet them, as coverage: record today's value and fail only when it gets worse, instead of a fixed limit.
 
 ## Not checkable: `AGENTS.md` and review
