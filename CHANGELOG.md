@@ -2,9 +2,14 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
-## Unreleased
+## 0.3.0
 
-`verify` is stricter: a slot that passed with an empty or contradictory report is now an error (exit `2`).
+`verify` is stricter: a slot that passed with an empty or contradictory report is now an error (exit `2`). And `history.jsonl` keeps the warnings, so `pleach stats` can count them.
+
+Upgrading, after moving the pin to this version:
+
+1. Run `pleach install` again for every adapter you use: the hooks have the version written in. `pleach doctor` flags hooks still on the old version.
+2. Run `pleach verify` once. A slot that now ends in `error` passed with a report that shows no pass: fix the tool's output (for a test slot with no tests, add a test, or mark an optional slot `empty`).
 
 - `verify` reads the report of a slot that exits `0`, and makes the slot an `error` when the report cannot be read in its format, a SARIF file has no run, a JUnit test failed or no test ran, or the `format` report lists unformatted files. Until now it only checked that the report existed. A test slot that passes with no tests (e.g. Vitest's `--passWithNoTests`) now fails: add a test, or mark an optional slot `empty`. SARIF results do not count, because a tool's own threshold may let some through.
 - `history.jsonl` records `verify`'s warnings (deleted tests, new dependencies, commits without the canary trailer), which until now were only in `run.json`, overwritten by every run; `pleach stats` counts the distinct ones (#152).
