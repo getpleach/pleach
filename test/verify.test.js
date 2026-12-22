@@ -274,7 +274,9 @@ test('warns about deleted test files, committed or not, without changing the res
   const r = run();
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(r.deleted, { base, files: ['src/a.test.ts', 'src/test/java/ATest.java'] });
-  assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);
+  assert.match(r.stdout, /warning: test files deleted since [0-9a-f]{7}:\n {2}src\/a\.test\.ts\n {2}src\/test\/java\/ATest\.java\n\nverify: pass/);  const history = fs.readFileSync(path.join(dir, '.pleach/reports/history.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.strictEqual(history[0].warnings, undefined, 'no warning, no field');
+  assert.deepStrictEqual(history.at(-1).warnings, { deletedTests: ['src/a.test.ts', 'src/test/java/ATest.java'] }, 'recorded for stats (#152)');
 });
 
 test('warns about commits without the canary trailer, without changing the result (#98)', () => {
@@ -302,6 +304,8 @@ test('warns about commits without the canary trailer, without changing the resul
   assert.deepStrictEqual(run.canary, { base, trailer: 'Pleach-Canary', commits: [{ commit: split, subject: 'fix\x1fheron' }, { commit: wrong, subject: 'guessed' }, { commit: missing, subject: 'lost' }] });
   assert.match(r.stdout, /warning: commits since [0-9a-f]{7} without the Pleach-Canary trailer AGENTS\.md asks for \(instructions lost\?\):\n {2}[0-9a-f]{7} {2}fix\?heron\n {2}[0-9a-f]{7} {2}guessed\n {2}[0-9a-f]{7} {2}lost\n/);
   assert.doesNotMatch(r.stdout.replace('fix?heron', ''), /heron/); // only the subject holds it
+  const last = JSON.parse(fs.readFileSync(path.join(dir, '.pleach/reports/history.jsonl'), 'utf8').trim().split('\n').at(-1));
+  assert.deepStrictEqual(last.warnings, { canary: [split, wrong, missing] });
 
   for (const canary of [null, { value: 'x' }, { trailer: ['a'], value: 'x' }, { trailer: 'Pleach-Canary' }, { trailer: 'a,b', value: 'x' }, { trailer: 'T', value: ' ' }, { trailer: 'T', value: 'heron ' }]) {
     fs.writeFileSync(path.join(dir, 'pleach.json'), JSON.stringify({ ...config, canary }));

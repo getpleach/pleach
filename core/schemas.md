@@ -103,6 +103,7 @@ Rules `verify` guarantees (not expressible in the schema):
 
 - `slots` maps each slot that ran (not `not-run`) to `[outcome, durationMs]`.
 - `changedOnly` and `only` (the slots named with `--slot`) appear only when used.
+- `warnings` appears only when the run printed one: `deletedTests` (files), `newDependencies` (`"<manifest> <name>"`) and `canary` (commits without the trailer), each only when not empty. Names rather than counts, because a warning repeats on every run of its branch; `pleach stats` counts the distinct ones. "Canary not checked" is not recorded: it is about the setup, not the change.
 - A run that stops on a misconfiguration before its slots run (exit `2` from the config checks) writes no line. Failing to write the history is a warning: it never changes `verify`'s result.
 
 ## Open questions

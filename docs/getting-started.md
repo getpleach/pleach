@@ -186,7 +186,7 @@ Git hooks are not versioned, so each clone runs `install null` once. The Claude 
 
 ### What the checks did
 
-Every `verify` adds a line to `.pleach/reports/history.jsonl` (the last 1000 runs, local to the clone, never sent anywhere): who launched it (`agent` for the Stop hook, `pre-commit`, `pre-push`, `ci` when `CI` is set, otherwise `manual`), the result, and each slot's outcome and time. `pleach stats` sums it up:
+Every `verify` adds a line to `.pleach/reports/history.jsonl` (the last 1000 runs, local to the clone, never sent anywhere): who launched it (`agent` for the Stop hook, `pre-commit`, `pre-push`, `ci` when `CI` is set, otherwise `manual`), the result, each slot's outcome and time, and the warnings it printed. `pleach stats` sums it up:
 
 ```sh
 npx @getpleach/cli@<version> stats                 # add --format json for scripts

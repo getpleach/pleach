@@ -76,6 +76,7 @@ test('stats: runs by trigger and by slot; a failed agent run is a Stop hook bloc
   assert.strictEqual(s.bySlot['unit-tests'].fail, 1);
   const text = pleach(dir, ['stats']).stdout;
   assert.match(text, /Stop hook blocks: 1/);
+  assert.match(text, /Warnings \(distinct\): 0 deleted tests, 0 new dependencies, 0 commits without the canary/);
   assert.match(text, /unit-tests\s+1\s+1\s+0\s+100%/);
   assert.match(text, /Never failed: format, static-analysis, architecture-rules, secrets, sast/);
 });
@@ -92,6 +93,12 @@ test('stats: no history yet, and unreadable lines are skipped', () => {
   const agent = (slots) => summarize([{ trigger: 'agent', outcome: 'error', slots }]).stopHookBlocks;
   assert.strictEqual(agent({ sast: ['error', 10] }), 0);
   assert.strictEqual(agent({ sast: ['error', 10], format: ['fail', 10] }), 1);
+  const w = summarize([
+    { warnings: { deletedTests: ['a.test.ts'], newDependencies: ['package.json left-pad'] } },
+    { warnings: { deletedTests: ['a.test.ts', 'b.test.ts'] } },
+    {},
+  ]).warnings;
+  assert.deepStrictEqual(w, { deletedTests: 2, newDependencies: 1, canary: 0 }, 'distinct, not per run (#152)');
   pleach(dir, ['verify']);
   fs.appendFileSync(path.join(dir, '.pleach', 'reports', 'history.jsonl'), 'not json\n');
   const json = JSON.parse(pleach(dir, ['stats', '--format', 'json']).stdout);

@@ -325,6 +325,14 @@ function trigger(env) {
 // One line per run, for pleach stats: what ran, who launched it, how it went, how long it took.
 function historyLine(run) {
   const ran = run.slots.filter((s) => s.outcome !== 'not-run');
+  // Names, not counts: a warning repeats on every run of its branch, and labelling it needs to know which one (#152).
+  const warnings = Object.fromEntries(
+    [
+      ['deletedTests', run.deletedTests.files],
+      ['newDependencies', run.newDependencies.packages.map((p) => `${p.manifest} ${p.name}`)],
+      ['canary', (run.canary?.commits ?? []).map((c) => c.commit)],
+    ].filter(([, items]) => items.length),
+  );
   return {
     id: run.id,
     startedAt: run.startedAt,
@@ -337,6 +345,7 @@ function historyLine(run) {
     ...(run.options.slots && { only: run.options.slots }), // verify --slot
     outcome: run.result.outcome,
     slots: Object.fromEntries(ran.map((s) => [s.name, [s.outcome, s.durationMs]])),
+    ...(Object.keys(warnings).length && { warnings }),
   };
 }
 
