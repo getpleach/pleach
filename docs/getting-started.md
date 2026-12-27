@@ -151,7 +151,7 @@ npx @getpleach/cli@<version> verify --slot dependencies
 
 Install `osv-scanner` (2.7.1 tested) and add an `osv-scanner.toml` at the project root, which may be empty: `init` then adds the slot. In an existing `pleach.json`, copy it from [`examples/java`](../examples/java/pleach.json). **The scan sends the names and versions of your dependencies to osv.dev, and uses deps.dev for Maven**: for a private project, decide whether that is acceptable.
 
-An advisory that does not matter, or has no fix yet, goes in `osv-scanner.toml` with its id, a reason and an end date (`ignoreUntil`), as in [`examples/react`](../examples/react/osv-scanner.toml). A scanner does not know a malicious package published yesterday: for that, see the warning about new dependencies above.
+An advisory that does not matter, or has no fix yet, goes in `osv-scanner.toml` with its id, a reason and an end date (`effectiveUntil`), as in [`examples/react`](../examples/react/osv-scanner.toml). A scanner does not know a malicious package published yesterday: for that, see the warning about new dependencies above.
 
 ### Existing projects: freeze today's violations
 

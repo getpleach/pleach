@@ -2,4 +2,4 @@
 # [[IgnoredVulns]]
 # id = "CVE-0000-00000"
 # reason = "why it does not matter here, or why there is no fix yet"
-# ignoreUntil = 2027-03-01
+# effectiveUntil = 2027-03-01
