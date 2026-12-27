@@ -3,14 +3,14 @@
 [[IgnoredVulns]]
 id = "CVE-2026-118764"
 reason = "minimatch 10.2.x: Stryker 10.1.1 (the latest) pins ~10.2.4, so there is no fix yet. Development only."
-ignoreUntil = 2027-03-01
+effectiveUntil = 2027-03-01
 
 [[IgnoredVulns]]
 id = "CVE-2026-140006"
 reason = "minimatch 10.2.x: Stryker 10.1.1 (the latest) pins ~10.2.4, so there is no fix yet. Development only."
-ignoreUntil = 2027-03-01
+effectiveUntil = 2027-03-01
 
 [[IgnoredVulns]]
 id = "CVE-2026-137201"
 reason = "semver 7.8.5 (ReDoS in range parsing): @cucumber/cucumber 13.3.0 (the latest) pins it exactly, so there is no fix yet. Development only."
-ignoreUntil = 2027-03-01
+effectiveUntil = 2027-03-01
