@@ -1,6 +1,6 @@
 # Schemas: config and `run.json`
 
-> Status: **draft**. Step 3 of "Suggested next steps" in [`docs/design.md`](../docs/design.md). Builds on [`slots.md`](slots.md). Everything marked **(proposed)** is a starting point, not a decision.
+> Status: **draft**. Builds on [`slots.md`](slots.md). Everything marked **(proposed)** is a starting point, not a decision.
 
 Two JSON Schemas (draft 2020-12) are the source of truth; this page explains them.
 
