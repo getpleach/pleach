@@ -5,7 +5,7 @@ The agent accelerates, it does not guarantee (`docs/design.md` §7). The `null` 
 | Adapter | Installs | Capabilities ([`adapter.json`](null/adapter.json)) |
 |---|---|---|
 | [`null`](null) | git `pre-commit` (`verify --changed-only`) and `pre-push` (`verify`; skipped when the push only deletes refs) hooks | instructions (`AGENTS.md`), quality gates |
-| [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.local.json` | instructions (`AGENTS.md`, read natively), agent loop |
+| [`claude-code`](claude-code) | `null`, plus a Claude Code Stop hook in `.claude/settings.json` (or `.claude/settings.local.json` without a pin) | instructions (`AGENTS.md`, read natively), agent loop |
 | [`goose`](goose) | `null`, plus a goose Stop hook: a project plugin in `.agents/plugins/pleach/` | instructions (`AGENTS.md`, read natively), agent loop |
 
 Each `adapter.json` declares the capabilities the adapter covers, `pleach doctor` shows the ones that are installed and what is missing.
@@ -27,7 +27,7 @@ npx @getpleach/cli@<version> install goose [project-dir]
 
 Git hooks are not versioned by git, so each clone runs `pleach install null` once.
 
-Reinstalling is safe. The installer never overwrites a git hook or a goose plugin it did not write, and keeps any other settings and hooks in `.claude/settings.local.json`.
+Reinstalling is safe. The installer never overwrites a git hook or a goose plugin it did not write, and keeps any other settings and hooks in `.claude/settings.json` or `.claude/settings.local.json`.
 
 ## Claude Code Stop hook
 
