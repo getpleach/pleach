@@ -25,7 +25,7 @@ Current state: 0.3.0 (see `CHANGELOG.md`). The CLI runs `pleach init`, `pleach v
 - `core/stats.js` — `pleach stats`: summarises `history.jsonl`, the one-line-per-run record `verify` keeps.
 - `bindings/java/`, `bindings/react/` — helpers that turn a tool's output into a slot report, each binding's `init.js` (which tools fill which slot) and `dependencies.js` (the dependencies a manifest declares).
 - `bindings/init.js` — `pleach init`: writes a starting `pleach.json`, never other project files.
-- `adapters/` — `null` (git hooks), `claude-code` and `goose` (Stop hooks) adapters, installed with `pleach install` (see `adapters/README.md`).
+- `adapters/` — `null` (git hooks), `claude-code`, `goose` and `antigravity` (Stop hooks) adapters, installed with `pleach install` (see `adapters/README.md`).
 - `examples/java/`, `examples/react/` — tiny sample projects filling all core slots (see `examples/README.md`).
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` — for contributors; `CONTRIBUTING.md` points back here.
 - `docs/getting-started.md` — user guide: from an existing project to a green `verify`, hooks and CI.

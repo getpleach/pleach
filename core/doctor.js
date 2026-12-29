@@ -12,8 +12,9 @@ const { readAgents, shown: shownAgents } = require('./agents');
 
 const ROOT = path.join(__dirname, '..');
 const BINDINGS = { java: require('../bindings/java/init'), react: require('../bindings/react/init') };
-const ADAPTERS = ['null', 'claude-code', 'goose'];
+const ADAPTERS = ['null', 'claude-code', 'goose', 'antigravity'];
 const GOOSE_PLUGIN = path.join('.agents', 'plugins', 'pleach');
+const ANTIGRAVITY_HOOKS = path.join('.agents', 'hooks.json');
 
 const project = path.resolve(process.argv[2] ?? '.');
 let problems = 0;
@@ -133,10 +134,22 @@ function adapters() {
   const hooks = hooksDir === undefined ? [] : ['pre-commit', 'pre-push'].map((h) => read(path.join(hooksDir, h)));
   const settings = ['settings.json', 'settings.local.json'].map((f) => read(path.join(project, '.claude', f))).find((t) => t.includes('claude-stop-hook'));
   const goose = path.join(project, GOOSE_PLUGIN);
+  const antigravity = (() => {
+    const text = read(path.join(project, ANTIGRAVITY_HOOKS));
+    if (!text) return undefined;
+    try {
+      const entry = JSON.parse(text)?.pleach;
+      const serialized = entry ? JSON.stringify(entry) : '';
+      return serialized.includes('stop-hook --format antigravity') ? [serialized] : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
   const installed = {
     null: hooks.length > 0 && hooks.every((t) => t.includes('pleach-managed')) ? hooks : undefined,
     'claude-code': settings && [settings],
     goose: read(path.join(goose, 'plugin.json')).includes('pleach-managed') ? [read(path.join(goose, 'hooks', 'hooks.json'))] : undefined,
+    antigravity,
   };
   let pin;
   try {
@@ -224,6 +237,7 @@ function owners() {
     path.join(top, '.gitlab-ci.yml'),
     inProject(path.join('.claude', 'settings.json')),
     inProject(GOOSE_PLUGIN),
+    inProject(ANTIGRAVITY_HOOKS),
     ...agents.map((a) => a.file),
   ];
   console.log('\nGate owners (CODEOWNERS)');

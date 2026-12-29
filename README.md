@@ -34,7 +34,7 @@ npx @getpleach/cli@<version> stats           # past verify runs: who launched th
 
 Add `.pleach/` (reports and `run.json`) to `.gitignore`. Optional:
 
-- `install claude-code` adds a Stop hook to `.claude/settings.json`, so Claude Code keeps working until `verify` passes; `install goose` does the same for goose with a project plugin in `.agents/plugins/pleach/` ([`adapters/`](adapters/README.md)).
+- `install claude-code` adds a Stop hook to `.claude/settings.json`, so Claude Code keeps working until `verify` passes; `install goose` does the same for goose (`.agents/plugins/pleach/`) and `install antigravity` for Antigravity (`.agents/hooks.json`) ([`adapters/`](adapters/README.md)).
 - Run the agent in the [devcontainer](devcontainer/README.md): outbound network allowlist, read-only protected paths.
 - Run `verify` in CI too.
 

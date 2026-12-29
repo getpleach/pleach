@@ -7,7 +7,8 @@
 // no machine-specific paths, so the Claude Code hook goes to the shared .claude/settings.json.
 // Without a pin (e.g. a checkout of this repo), hooks use absolute paths to this checkout and the
 // Claude Code hook goes to .claude/settings.local.json.
-// The goose hook is a project plugin in .agents/plugins/pleach/ either way.
+// The goose hook is a project plugin in .agents/plugins/pleach/ and the Antigravity hook lives in
+// .agents/hooks.json either way.
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -18,6 +19,8 @@ const BIN = path.join(ADAPTERS, '..', 'bin', 'pleach.js');
 const MARKER = 'pleach-managed';
 const STOP_HOOK_MARKERS = ['claude-stop-hook', path.join(ADAPTERS, 'claude-code', 'stop-hook.js')];
 const GOOSE_PLUGIN = path.join('.agents', 'plugins', 'pleach');
+const ANTIGRAVITY_HOOKS = path.join('.agents', 'hooks.json');
+const ANTIGRAVITY_MARKER = 'stop-hook --format antigravity';
 
 function fail(message) {
   console.error(`install: ${message}`);
@@ -97,7 +100,36 @@ function installGoose({ project, config, pin }) {
   if (!pin) console.warn(`install: ${dir} has paths to this machine; do not commit it`);
 }
 
-const INSTALLERS = { null: installGitHooks, 'claude-code': installClaudeCode, goose: installGoose };
+// Antigravity runs Stop hooks from .agents/hooks.json, with CWD set to .agents/: exit 0 with
+// {"decision":"continue","reason":"..."} on stdout blocks the end of the turn.
+function installAntigravity({ project, config, pin }) {
+  const file = path.join(project, ANTIGRAVITY_HOOKS);
+  let hooks = {};
+  if (fs.existsSync(file)) {
+    try {
+      hooks = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (e) {
+      fail(`${file} is not valid JSON (${e.message}); fix it before installing`);
+    }
+    if (!hooks || typeof hooks !== 'object' || Array.isArray(hooks)) {
+      fail(`${file} must be a JSON object; fix it before installing`);
+    }
+    if (hooks.pleach !== undefined && !JSON.stringify(hooks.pleach).includes(ANTIGRAVITY_MARKER)) {
+      fail(`${file} already has a 'pleach' entry not installed by Pleach; merge it by hand or remove it`);
+    }
+  }
+  // Antigravity runs hooks with CWD set to the directory containing hooks.json (.agents/), so ../pleach.json works in any clone.
+  const configArg = pin ? '../pleach.json' : `"${config}"`;
+  hooks.pleach = {
+    Stop: [{ type: 'command', command: `${launcher(pin)} ${ANTIGRAVITY_MARKER} ${configArg}`, timeout: 600 }],
+  };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(hooks, null, 2) + '\n');
+  console.log(`installed Antigravity Stop hook in ${file}`);
+  if (!pin) console.warn(`install: ${file} has paths to this machine; do not commit it`);
+}
+
+const INSTALLERS = { null: installGitHooks, 'claude-code': installClaudeCode, goose: installGoose, antigravity: installAntigravity };
 
 function install(name, target, done = new Set()) {
   if (done.has(name)) return;
