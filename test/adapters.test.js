@@ -160,6 +160,81 @@ test('goose adapter: installs git hooks and a project plugin whose Stop hook run
   assert.match(refused.stderr, /not installed by Pleach/);
 });
 
+test('antigravity adapter: installs git hooks, merges into .agents/hooks.json and speaks protojson', () => {
+  const dir = project();
+  const file = path.join(dir, '.agents', 'hooks.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({ other: { Stop: [{ type: 'command', command: 'echo other' }] } }));
+
+  const r = install('antigravity', dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stderr, /do not commit it/);
+  assert.strictEqual(install('antigravity', dir).status, 0); // idempotent
+  assert.ok(fs.existsSync(path.join(dir, '.git', 'hooks', 'pre-commit')), 'requires null');
+
+  const hooks = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepStrictEqual(hooks.other, { Stop: [{ type: 'command', command: 'echo other' }] });
+  assert.strictEqual(hooks.pleach.Stop.length, 1);
+  assert.strictEqual(hooks.pleach.Stop[0].type, 'command');
+  assert.strictEqual(hooks.pleach.Stop[0].timeout, 600);
+  const { command } = hooks.pleach.Stop[0];
+  assert.match(command, /stop-hook --format antigravity/);
+
+  const stop = (payload = { terminationReason: 'NO_TOOL_CALL', executionNum: 0 }) =>
+    spawnSync('sh', ['-c', command], { cwd: path.dirname(file), input: JSON.stringify(payload), encoding: 'utf8' });
+
+  const passed = stop();
+  assert.strictEqual(passed.status, 0, passed.stderr);
+  assert.deepStrictEqual(JSON.parse(passed.stdout), { decision: 'stop' });
+
+  setUnitTests(dir, 1);
+  const failing = stop();
+  assert.strictEqual(failing.status, 0, failing.stderr);
+  const decision = JSON.parse(failing.stdout);
+  assert.strictEqual(decision.decision, 'continue');
+  assert.match(decision.reason, /verify failed/);
+  assert.match(decision.reason, /unit-tests\s+fail/);
+
+  // Non-normal termination reasons and hitting the consecutive block cap allow stopping without running verify.
+  for (const payload of [
+    { terminationReason: 'USER_CANCELED', executionNum: 0 },
+    { terminationReason: 'ERROR', executionNum: 0 },
+    { terminationReason: 'MAX_FORCED_INVOCATIONS', executionNum: 2 },
+    { terminationReason: 'NO_TOOL_CALL', executionNum: 8, continuationActive: true },
+  ]) {
+    const allowed = stop(payload);
+    assert.strictEqual(allowed.status, 0, allowed.stderr);
+    assert.deepStrictEqual(JSON.parse(allowed.stdout), { decision: 'stop' });
+  }
+  assert.deepStrictEqual(triggers(dir), ['agent', 'agent'], 'skipped turns did not invoke verify');
+
+  // Misconfiguration fails open (exit 1, error on stderr) without blocking the agent.
+  fs.writeFileSync(path.join(dir, 'pleach.json'), '{}');
+  const broken = stop();
+  assert.strictEqual(broken.status, 1);
+  assert.strictEqual(broken.stdout, '');
+  assert.match(broken.stderr, /pleach verify could not run/);
+});
+
+test('antigravity adapter: refuses to overwrite invalid hooks.json or a foreign pleach entry', () => {
+  const dir = project();
+  const file = path.join(dir, '.agents', 'hooks.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+
+  fs.writeFileSync(file, '{ not json');
+  assert.strictEqual(install('antigravity', dir).status, 1);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '{ not json');
+
+  fs.writeFileSync(file, '[]');
+  assert.strictEqual(install('antigravity', dir).status, 1);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '[]');
+
+  fs.writeFileSync(file, JSON.stringify({ pleach: { Stop: [{ type: 'command', command: 'echo mine' }] } }));
+  const refused = install('antigravity', dir);
+  assert.strictEqual(refused.status, 1);
+  assert.match(refused.stderr, /not installed by Pleach/);
+});
+
 test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconfiguration', () => {
   const dir = project();
   const config = path.join(dir, 'pleach.json');
@@ -178,6 +253,8 @@ test('Stop hook: exit 0 on pass, 2 with feedback on failing checks, 1 on misconf
 
   fs.writeFileSync(config, '{}');
   assert.strictEqual(stop().status, 1);
+
+  assert.strictEqual(spawnSync('node', [STOP_HOOK, '--format', 'nope', config], { encoding: 'utf8' }).status, 1);
 });
 
 test('Stop hook: an error blocks only when a required slot failed too, e.g. code that does not compile (#78)', () => {
@@ -270,6 +347,34 @@ test('pinned project: the goose Stop hook finds pleach.json through $PLUGIN_ROOT
   const stop = spawnSync('sh', ['-c', command], { cwd: path.parse(dir).root, env, encoding: 'utf8' });
   assert.strictEqual(stop.status, 2, stop.stderr);
   assert.match(stop.stderr, /unit-tests\s+fail/);
+});
+
+test('pinned project: the Antigravity Stop hook finds ../pleach.json from .agents/, with no machine-specific paths', () => {
+  const dir = project();
+  pin(dir);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'pin', '--no-verify');
+  assert.strictEqual(install('antigravity', dir).status, 0);
+  const file = path.join(dir, '.agents', 'hooks.json');
+  const text = fs.readFileSync(file, 'utf8');
+  assert.ok(!text.includes(ROOT) && !text.includes(dir), 'no machine-specific paths: hooks.json is committed');
+  const { command } = JSON.parse(text).pleach.Stop[0];
+  assert.match(command, new RegExp(`npx --yes @getpleach/cli@${version.replace(/\./g, '\\.')} stop-hook --format antigravity \\.\\./pleach\\.json`));
+
+  setUnitTests(dir, 1);
+  // Antigravity executes hooks with CWD set to the directory containing hooks.json (.agents/).
+  const stop = spawnSync('sh', ['-c', command], {
+    cwd: path.dirname(file),
+    env: fakeNpx(),
+    input: JSON.stringify({ terminationReason: 'NO_TOOL_CALL', executionNum: 0 }),
+    encoding: 'utf8',
+  });
+  assert.strictEqual(stop.status, 0, stop.stderr);
+  const out = JSON.parse(stop.stdout);
+  assert.strictEqual(out.decision, 'continue');
+  assert.match(out.reason, /unit-tests\s+fail/);
+  // Suggested rerun command resolves ../pleach.json so it works from the project root too.
+  assert.ok(out.reason.includes(`Rerun one slot with: npx --yes @getpleach/cli@${version} verify --config ${fs.realpathSync(path.join(dir, 'pleach.json'))} --slot <name>`), out.reason);
 });
 
 test('pleach CLI dispatches commands and passes exit codes on', () => {

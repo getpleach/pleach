@@ -1,0 +1,9 @@
+{
+  "name": "antigravity",
+  "description": "Antigravity: runs verify when Antigravity finishes a turn and makes it continue on failure.",
+  "requires": ["null"],
+  "capabilities": {
+    "instructions": "AGENTS.md, read natively",
+    "agent-loop": "Stop hook (.agents/hooks.json) runs verify; failing checks make Antigravity continue instead of stopping"
+  }
+}

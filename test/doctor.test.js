@@ -26,6 +26,7 @@ test('doctor: a ready project has nothing to fix, and doctor runs no slot', () =
   assert.match(r.stdout, /ok {2}null {9}instructions, quality-gates/);
   assert.match(r.stdout, /-- {2}claude-code {2}not installed: no agent-loop/);
   assert.match(r.stdout, /-- {2}goose {8}not installed: no agent-loop \(pleach install goose\)/);
+  assert.match(r.stdout, /-- {2}antigravity {2}not installed: no agent-loop \(pleach install antigravity\)/);
   assert.match(r.stdout, /nothing to fix \(exit 0\)/);
   assert.ok(!fs.existsSync(path.join(dir, '.pleach')), 'doctor must not run slots or write reports');
 });
@@ -159,6 +160,20 @@ test('doctor: shows the goose plugin and flags it when the pin moves', () => {
   assert.match(doctor(dir).stdout, /ok {2}goose {8}instructions, agent-loop/);
   config(dir, (c) => (c.pleach = version));
   assert.match(doctor(dir).stdout, /!! {2}goose {8}installed for pleach 0\.0\.1, .*run pleach install goose/);
+});
+
+test('doctor: shows the Antigravity hook, flags it when the pin moves, and lists it in gate owners', () => {
+  const dir = project();
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  const { version } = require('../package.json');
+  config(dir, (c) => (c.pleach = '0.0.1'));
+  const agy = () => spawnSync('node', [path.join(ROOT, 'adapters', 'install.js'), 'antigravity', dir], { encoding: 'utf8' });
+  assert.strictEqual(agy().status, 0);
+  const okOut = doctor(dir).stdout;
+  assert.match(okOut, /ok {2}antigravity {2}instructions, agent-loop/);
+  assert.match(okOut, /\/\.agents\/hooks\.json @reviewer/);
+  config(dir, (c) => (c.pleach = version));
+  assert.match(doctor(dir).stdout, /!! {2}antigravity {2}installed for pleach 0\.0\.1, .*run pleach install antigravity/);
 });
 
 test('doctor: lists the baselines it finds, without counting them as problems', () => {

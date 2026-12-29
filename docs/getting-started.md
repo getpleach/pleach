@@ -93,7 +93,7 @@ npx @getpleach/cli@<version> doctor
 
 `doctor` runs no slot and changes no file. It lists each slot with its tool, and marks with `!!` what would stop `verify`: an empty slot, a tool not on `PATH`, a report directory git does not ignore, a missing `.mvn/jvm.config`, no `AGENTS.md`, git hooks not installed. Exit `0` when nothing needs fixing, `1` otherwise. Run it first on a new clone, too.
 
-Under "Gate owners" it shows who must review a change to the gates: `pleach.json`, the baselines, CI (`.github/workflows/`, `.gitlab-ci.yml`), the committed agent hooks (`.claude/settings.json`, `.agents/plugins/pleach/`), `AGENTS.md` and `CODEOWNERS` itself, as `.github/CODEOWNERS` (or `CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS`) assigns them. For the paths with no owner it prints the lines to add; put a second person in place of `@reviewer`, so an agent's change to the gates cannot go in without them. It is information, never a problem: a project with one person has no one else to ask. The owners are asked only if the host requires it (on GitHub, the branch protection rule "Require review from Code Owners"), which `doctor` cannot see.
+Under "Gate owners" it shows who must review a change to the gates: `pleach.json`, the baselines, CI (`.github/workflows/`, `.gitlab-ci.yml`), the committed agent hooks (`.claude/settings.json`, `.agents/plugins/pleach/`, `.agents/hooks.json`), `AGENTS.md` and `CODEOWNERS` itself, as `.github/CODEOWNERS` (or `CODEOWNERS`, `docs/CODEOWNERS`, `.gitlab/CODEOWNERS`) assigns them. For the paths with no owner it prints the lines to add; put a second person in place of `@reviewer`, so an agent's change to the gates cannot go in without them. It is information, never a problem: a project with one person has no one else to ask. The owners are asked only if the host requires it (on GitHub, the branch protection rule "Require review from Code Owners"), which `doctor` cannot see.
 
 
 ```sh
@@ -178,11 +178,12 @@ New projects start at zero and need none.
 npx @getpleach/cli@<version> install null          # git pre-commit and pre-push hooks
 npx @getpleach/cli@<version> install claude-code   # also a Claude Code Stop hook
 npx @getpleach/cli@<version> install goose         # or a goose Stop hook
+npx @getpleach/cli@<version> install antigravity   # or an Antigravity Stop hook
 ```
 
 Install after the first commit: `verify` needs one, so in a repository with no commit the `pre-commit` hook blocks the first commit (`install` warns; make that commit with `git commit --no-verify`, then run `verify`).
 
-Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json` and the goose hook to `.agents/plugins/pleach/`; commit both. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit the agent hook files). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
+Git hooks are not versioned, so each clone runs `install null` once. The Claude Code hook goes to `.claude/settings.json`, the goose hook to `.agents/plugins/pleach/` and the Antigravity hook to `.agents/hooks.json`; commit them. Hooks run the version they were installed with: after you change the pin in `pleach.json`, run `install` again with the new version (and commit the agent hook files). Until then `verify` refuses to run and `doctor` marks the hooks with `!!`. See [`adapters/README.md`](../adapters/README.md) for what each exit code does.
 
 ### What the checks did
 
