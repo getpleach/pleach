@@ -2,6 +2,10 @@
 
 All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver.org); while in 0.x, minor versions may break, and every breaking change is listed.
 
+## Unreleased
+
+- `antigravity` adapter: `pleach install antigravity` adds a `"pleach"` `Stop` hook in `.agents/hooks.json` that runs `verify --changed-only` via `pleach stop-hook --format antigravity` and makes Antigravity continue on failure, like the Claude Code and goose hooks; `pleach doctor` shows it, flags a stale pin and lists `.agents/hooks.json` under Gate owners (#158).
+
 ## 0.3.0
 
 `verify` is stricter: a slot that passed with an empty or contradictory report is now an error (exit `2`). And `history.jsonl` keeps the warnings, so `pleach stats` can count them.
