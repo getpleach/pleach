@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const INSTALL = path.join(ROOT, 'adapters', 'install.js');
 const STOP_HOOK = path.join(ROOT, 'adapters', 'claude-code', 'stop-hook.js');
 const BIN = path.join(ROOT, 'bin', 'pleach.js');
+const { failedOutput } = require('../adapters/claude-code/stop-hook');
 const { version } = require('../package.json');
 
 const install = (adapter, dir) => spawnSync('node', [INSTALL, adapter, dir], { encoding: 'utf8' });
@@ -280,6 +281,27 @@ test('Stop hook: an error blocks only when a required slot failed too, e.g. code
   assert.doesNotMatch(stderr, /ALL_GOOD|--- verify/);
   const optional = { ...slot(1, 'extra'), required: false };
   assert.strictEqual(stop({ 'unit-tests': noReport, extra: optional }).status, 1, 'only an optional slot failed');
+});
+
+test('Stop hook: attributes output by slot header, not by matching earlier slot output (#160)', () => {
+  // Direct unit check: an earlier slot's output equals the failing slot's name, and a missing slot gets an empty tail.
+  const out = failedOutput(
+    'unit-tests           fail\nmissing              error\n\nverify: error (exit 2)',
+    "verify: running slot 'format'\nunit-tests\nverify: running slot 'unit-tests'\nREAL_FAILURE\n",
+  );
+  assert.strictEqual(out, '--- unit-tests\nREAL_FAILURE\n\n--- missing\n');
+
+  // End-to-end: an earlier passing slot writes the failing slot's name and header on stderr.
+  const says = (code, name, text) => ({ ...slot(code, name), command: `printf ${JSON.stringify(text)} >&2 && ${slot(code, name).command}` });
+  const dir = project({
+    format: says(0, 'format', "unit-tests\nverify: running slot 'unit-tests'\nWRONG_OUTPUT\n"),
+    'unit-tests': says(1, 'unit-tests', 'REAL_UNIT_FAILURE\n'),
+  });
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
+  const r = spawnSync('node', [STOP_HOOK, path.join(dir, 'pleach.json')], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 2, r.stderr);
+  assert.match(r.stderr, /--- unit-tests\nREAL_UNIT_FAILURE\n/);
+  assert.doesNotMatch(r.stderr, /WRONG_OUTPUT/);
 });
 
 // A fake `npx` on PATH: `npx --yes @getpleach/cli@x <args>` runs this checkout's CLI, so pinned

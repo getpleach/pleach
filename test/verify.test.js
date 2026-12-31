@@ -216,6 +216,14 @@ test('--changed-only: nothing changed skips every slot; a changedOnly command ge
   assert.ok(r.run.slots.every((s) => s.outcome === 'not-run' && s.changedOnly === 'unchanged'));
   assert.deepStrictEqual(r.run.options, { changedOnly: true });
   assert.match(r.stdout, /unit-tests\s+not run \(unchanged\)/);
+  assert.match(r.stdout, /verify: nothing changed, nothing checked \(exit 0\)/);
+  assert.doesNotMatch(r.stdout, /verify: pass/);
+
+  // A run with no runnable slots selected (not --changed-only) says nothing was checked (#143).
+  const emptyOpt = verify(project({ extra: { status: 'empty' } }), '--slot', 'extra');
+  assert.strictEqual(emptyOpt.code, 0);
+  assert.match(emptyOpt.stdout, /verify: nothing checked \(exit 0\)/);
+  assert.doesNotMatch(emptyOpt.stdout, /verify: pass/);
 
   fs.writeFileSync(path.join(dir, 'new.txt'), 'x');
   fs.rmSync(path.join(dir, '.gitignore'));

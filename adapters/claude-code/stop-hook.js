@@ -35,60 +35,69 @@ function readStdin() {
   }
 }
 
-const { format, config: configArg } = parseArgs(process.argv.slice(2));
-if (format !== 'exit-code' && format !== 'antigravity') {
-  console.error(`stop-hook: unknown --format '${format}' (known: exit-code, antigravity)`);
+const tail = (text, n) => (text ?? '').trimEnd().split('\n').slice(-n).join('\n');
+
+// Only the output of the slots that did not pass: the last lines of it all may belong to one that did.
+function failedOutput(summary, stderr) {
+  const bad = [...summary.matchAll(/^([^\s:]+) +(?:fail|error)\b/gm)].map((m) => m[1]); // not the last line, `verify: fail`
+  const [, ...parts] = (stderr ?? '').split(/^verify: running slot '(.+)'\n/m); // name, output, name, output...
+  const bySlot = new Map();
+  for (let i = 0; i < parts.length; i += 2) bySlot.set(parts[i], parts[i + 1]);
+  return bad.map((name) => `--- ${name}\n${tail(bySlot.get(name), 30)}`).join('\n\n');
+}
+
+function main() {
+  const { format, config: configArg } = parseArgs(process.argv.slice(2));
+  if (format !== 'exit-code' && format !== 'antigravity') {
+    console.error(`stop-hook: unknown --format '${format}' (known: exit-code, antigravity)`);
+    process.exit(1);
+  }
+  const antigravity = format === 'antigravity';
+  const allowStop = () => {
+    if (antigravity) console.log(JSON.stringify({ decision: 'stop' }));
+    process.exit(0);
+  };
+  if (antigravity) {
+    const payload = readStdin();
+    if (payload.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL') allowStop();
+    if (typeof payload.executionNum === 'number' && payload.executionNum >= MAX_BLOCKS) allowStop();
+  }
+
+  const verify = path.join(__dirname, '..', '..', 'core', 'verify.js');
+  const config = configArg ? path.resolve(configArg) : '';
+  const run = spawnSync(process.execPath, [verify, '--config', config, '--changed-only'], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, PLEACH_TRIGGER: 'agent' }, // recorded in run.json and history.jsonl
+  });
+  if (run.status === 0) allowStop();
+
+  // Suggest the command the hooks themselves run: in a pinned project there is no `pleach` on PATH (#55).
+  let pin;
+  try {
+    pin = JSON.parse(fs.readFileSync(config, 'utf8')).pleach;
+  } catch {
+    // Unreadable config: verify reports it below.
+  }
+  const pleach = pin ? `npx --yes @getpleach/cli@${pin}` : `node "${path.join(__dirname, '..', '..', 'bin', 'pleach.js')}"`;
+
+  const summary = (run.stdout ?? '').trim();
+  // Code that does not compile leaves the test slots without a report: verify exits 2, with other slots failed (#78).
+  // A required slot that failed is the agent's to fix, whatever else went wrong. The summary is this run's: a config error prints none.
+  const requiredFailed = /^\S+ +fail\b(?!.* optional)/m.test(summary);
+  if (run.status === 1 || requiredFailed) {
+    const message = `pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast output of each:\n${failedOutput(summary, run.stderr)}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: ${pleach} verify --config ${config} --slot <name> (checks it whole)`;
+    if (antigravity) {
+      console.log(JSON.stringify({ decision: 'continue', reason: message }));
+      process.exit(0);
+    }
+    console.error(message);
+    process.exit(2);
+  }
+  // Only a misconfiguration or crash (e.g. Docker not running): usually not something the agent can fix, so do not block.
+  console.error(`pleach verify could not run (exit ${run.status}): ${tail(run.stderr, 20)}`);
   process.exit(1);
 }
-const antigravity = format === 'antigravity';
-const allowStop = () => {
-  if (antigravity) console.log(JSON.stringify({ decision: 'stop' }));
-  process.exit(0);
-};
-if (antigravity) {
-  const payload = readStdin();
-  if (payload.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL') allowStop();
-  if (typeof payload.executionNum === 'number' && payload.executionNum >= MAX_BLOCKS) allowStop();
-}
 
-const verify = path.join(__dirname, '..', '..', 'core', 'verify.js');
-const config = configArg ? path.resolve(configArg) : '';
-const run = spawnSync(process.execPath, [verify, '--config', config, '--changed-only'], {
-  encoding: 'utf8',
-  maxBuffer: 64 * 1024 * 1024,
-  env: { ...process.env, PLEACH_TRIGGER: 'agent' }, // recorded in run.json and history.jsonl
-});
-if (run.status === 0) allowStop();
-
-// Suggest the command the hooks themselves run: in a pinned project there is no `pleach` on PATH (#55).
-let pin;
-try {
-  pin = JSON.parse(fs.readFileSync(config, 'utf8')).pleach;
-} catch {
-  // Unreadable config: verify reports it below.
-}
-const pleach = pin ? `npx --yes @getpleach/cli@${pin}` : `node "${path.join(__dirname, '..', '..', 'bin', 'pleach.js')}"`;
-
-const tail = (text, n) => (text ?? '').trimEnd().split('\n').slice(-n).join('\n');
-const summary = (run.stdout ?? '').trim();
-// Only the output of the slots that did not pass: the last lines of it all may belong to one that did.
-function failedOutput() {
-  const bad = [...summary.matchAll(/^([^\s:]+) +(?:fail|error)\b/gm)].map((m) => m[1]); // not the last line, `verify: fail`
-  const [, ...parts] = (run.stderr ?? '').split(/^verify: running slot '(.+)'\n/m); // name, output, name, output...
-  return bad.map((name) => `--- ${name}\n${tail(parts[parts.indexOf(name) + 1], 30)}`).join('\n\n');
-}
-// Code that does not compile leaves the test slots without a report: verify exits 2, with other slots failed (#78).
-// A required slot that failed is the agent's to fix, whatever else went wrong. The summary is this run's: a config error prints none.
-const requiredFailed = /^\S+ +fail\b(?!.* optional)/m.test(summary);
-if (run.status === 1 || requiredFailed) {
-  const message = `pleach verify failed. Fix the failing slots before finishing.\n\n${summary}\n\nLast output of each:\n${failedOutput()}\n\nReports and run.json are in the project's reports dir (default .pleach/reports). Rerun one slot with: ${pleach} verify --config ${config} --slot <name> (checks it whole)`;
-  if (antigravity) {
-    console.log(JSON.stringify({ decision: 'continue', reason: message }));
-    process.exit(0);
-  }
-  console.error(message);
-  process.exit(2);
-}
-// Only a misconfiguration or crash (e.g. Docker not running): usually not something the agent can fix, so do not block.
-console.error(`pleach verify could not run (exit ${run.status}): ${tail(run.stderr, 20)}`);
-process.exit(1);
+module.exports = { failedOutput };
+if (require.main === module) main();

@@ -4,6 +4,8 @@ All notable changes to `@getpleach/cli`. Versions follow [semver](https://semver
 
 ## Unreleased
 
+- `pleach stats`: runs that checked no slot (such as `verify --changed-only` with no changes since `HEAD`) are counted in their own `nothing to check` column (`nothingToCheck` in `--format json`) instead of `pass`, including past runs in `history.jsonl`; `verify` prints `nothing changed, nothing checked` (or `nothing checked`) instead of `pass` in text output (#143).
+- Stop hook: look up each failing slot's output by slot header instead of searching the split array with `indexOf`, so an earlier slot's output cannot misattribute a failing slot's tail (#160).
 - `antigravity` adapter: `pleach install antigravity` adds a `"pleach"` `Stop` hook in `.agents/hooks.json` that runs `verify --changed-only` via `pleach stop-hook --format antigravity` and makes Antigravity continue on failure, like the Claude Code and goose hooks; `pleach doctor` shows it, flags a stale pin and lists `.agents/hooks.json` under Gate owners (#158).
 
 ## 0.3.0
