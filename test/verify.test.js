@@ -325,7 +325,7 @@ async function fakeRegistry(npm, maven) {
     if (!found) return res.writeHead(404).end();
     res.writeHead(200).end(npmName ? JSON.stringify({ time: { created: found } }) : '<metadata/>');
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   return { server, url: `http://127.0.0.1:${server.address().port}` };
 }
 
@@ -341,10 +341,14 @@ function verifyAsync(dir, env) {
   });
 }
 
-test('warns about new direct dependencies without changing the result, and looks each up in its registry (#84, #99)', async () => {
+test('warns about new direct dependencies without changing the result, and looks each up in its registry (#84, #99)', async (t) => {
   const dir = project();
   const created = { other: new Date(Date.now() - 3 * 864e5).toISOString(), 'left-pad': '2014-03-14T09:09:20.762Z' };
   const { server, url } = await fakeRegistry(created, ['g:new']);
+  t.after(() => {
+    if (server.listening) server.close();
+    server.closeAllConnections?.();
+  });
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pleach-home-'));
   fs.mkdirSync(path.join(home, '.m2'));
   fs.writeFileSync(path.join(home, '.m2', 'settings.xml'), `<settings><mirrors><mirror><mirrorOf>central</mirrorOf><url>${url}/maven</url></mirror></mirrors></settings>`);
