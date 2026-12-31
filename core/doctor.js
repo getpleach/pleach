@@ -9,6 +9,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const { version } = require('../package.json');
 const { CORE, ConfigError, loadConfig, checkReportDir, gitInfo } = require('./verify');
 const { readAgents, shown: shownAgents } = require('./agents');
+const { read: readHistory } = require('./stats');
 
 const ROOT = path.join(__dirname, '..');
 const BINDINGS = { java: require('../bindings/java/init'), react: require('../bindings/react/init') };
@@ -32,11 +33,33 @@ const git = (...args) => {
   }
 };
 
-// shortcut: looks at the first word of the command only (a tool started by a script is not seen).
-function toolFound(command) {
-  const tool = command.trim().split(/\s+/)[0];
+// shortcut: looks at the first word of the command only, except Pleach's gitleaks wrapper whose tool is gitleaks.
+function slotTool(command) {
+  if (/\bgitleaks-scan\.js\b/.test(command)) return 'gitleaks';
+  return command.trim().split(/\s+/)[0];
+}
+
+function toolFound(tool) {
   if (tool.includes('/')) return fs.existsSync(path.resolve(project, tool));
   return spawnSync('sh', ['-c', 'command -v "$1"', 'sh', tool], { stdio: 'ignore' }).status === 0;
+}
+
+function lastPassedBySlot(historyFile) {
+  const last = new Map();
+  for (const run of readHistory(historyFile).lines) {
+    const ts = Date.parse(run.startedAt);
+    if (Number.isNaN(ts)) continue;
+    for (const [name, [outcome]] of Object.entries(run.slots ?? {})) {
+      if (outcome === 'pass' && ts > (last.get(name) ?? -Infinity)) last.set(name, ts);
+    }
+  }
+  return last;
+}
+
+function formatAge(ts, now = Date.now()) {
+  const days = Math.max(0, Math.floor((now - ts) / 864e5));
+  if (days === 0) return 'today';
+  return days === 1 ? '1 day ago' : `${days} days ago`;
 }
 
 const agents = readAgents(project);
@@ -84,6 +107,7 @@ function slots() {
     }
   }
   const reportsDir = config.reportsDir ?? '.pleach/reports';
+  const lastPassed = lastPassedBySlot(path.resolve(project, reportsDir, 'history.jsonl'));
   for (const [name, slot] of Object.entries(config.slots)) {
     const line = `${name.padEnd(19)} ${slot.status.padEnd(10)}`;
     const required = CORE.includes(name) || slot.required === true;
@@ -92,9 +116,9 @@ function slots() {
       else info(`${line}optional, not run`);
       continue;
     }
-    const tool = slot.command.trim().split(/\s+/)[0];
+    const tool = slotTool(slot.command);
     const problemsHere = [];
-    if (!toolFound(slot.command)) problemsHere.push(`${tool} not found${tool.includes('/') ? '' : ' on PATH'}`);
+    if (!toolFound(tool)) problemsHere.push(`${tool} not found${tool.includes('/') ? '' : ' on PATH'}`);
     if (slot.report.path?.endsWith('/')) {
       try {
         checkReportDir(name, path.resolve(project, slot.report.path), project, reportsDir);
@@ -105,7 +129,11 @@ function slots() {
     }
     if (hints[name]) problemsHere.push(hints[name]);
     if (problemsHere.length) bad(`${line}${problemsHere.join('; ')}`);
-    else ok(`${line}${tool}${slot.run === 'on-demand' ? ` (on demand: verify --slot ${name})` : ''}`);
+    else if (slot.run === 'on-demand') {
+      const passed = lastPassed.get(name);
+      if (passed === undefined) info(`${line}${tool} (on demand: never passed; run verify --slot ${name})`);
+      else ok(`${line}${tool} (on demand: last passed ${formatAge(passed)}; verify --slot ${name})`);
+    } else ok(`${line}${tool}`);
   }
   // The canary lives in two hand-written copies: a typo in either makes verify flag every commit (#98).
   // Matched as verify matches it: the trailer's name in any case (as git does), the value exactly, each a whole word.

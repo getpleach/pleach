@@ -102,7 +102,7 @@ function main() {
   return 0;
 }
 
-module.exports = { summarize };
+module.exports = { summarize, read };
 if (require.main === module) {
   try {
     process.exitCode = main();
