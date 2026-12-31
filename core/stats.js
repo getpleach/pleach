@@ -7,17 +7,20 @@ const path = require('node:path');
 const { ConfigError, loadConfig } = require('./verify');
 
 const OUTCOMES = ['pass', 'fail', 'error'];
-const count = () => ({ runs: 0, pass: 0, fail: 0, error: 0 });
+const triggerCount = () => ({ runs: 0, pass: 0, fail: 0, error: 0, nothingToCheck: 0 });
+const slotCount = () => ({ runs: 0, pass: 0, fail: 0, error: 0 });
 
 function summarize(lines) {
   const byTrigger = {};
   const bySlot = {};
   for (const run of lines) {
-    const t = (byTrigger[run.trigger ?? 'manual'] ??= count());
+    const t = (byTrigger[run.trigger ?? 'manual'] ??= triggerCount());
     t.runs++;
-    if (OUTCOMES.includes(run.outcome)) t[run.outcome]++;
-    for (const [name, [outcome, durationMs]] of Object.entries(run.slots ?? {})) {
-      const s = (bySlot[name] ??= { ...count(), totalMs: 0 });
+    const slots = Object.entries(run.slots ?? {});
+    if (run.outcome === 'pass' && slots.length === 0) t.nothingToCheck++;
+    else if (OUTCOMES.includes(run.outcome)) t[run.outcome]++;
+    for (const [name, [outcome, durationMs]] of slots) {
+      const s = (bySlot[name] ??= { ...slotCount(), totalMs: 0 });
       s.runs++;
       if (OUTCOMES.includes(outcome)) s[outcome]++;
       s.totalMs += durationMs ?? 0;
@@ -68,9 +71,9 @@ function printText(s, file, skipped) {
   console.log(`Stop hook blocks: ${s.stopHookBlocks}`);
   const w = s.warnings;
   console.log(`Warnings (distinct): ${w.deletedTests} deleted tests, ${w.newDependencies} new dependencies, ${w.canary} commits without the canary\n`);
-  console.log(`${'trigger'.padEnd(12)}${['runs', 'pass', 'fail', 'error'].map((h) => h.padStart(7)).join('')}`);
+  console.log(`${'trigger'.padEnd(12)}${['runs', 'pass', 'fail', 'error'].map((h) => h.padStart(7)).join('')}${'nothing to check'.padStart(18)}`);
   for (const [name, t] of Object.entries(s.byTrigger)) {
-    console.log(`${name.padEnd(12)}${[t.runs, t.pass, t.fail, t.error].map((n) => String(n).padStart(7)).join('')}`);
+    console.log(`${name.padEnd(12)}${[t.runs, t.pass, t.fail, t.error].map((n) => String(n).padStart(7)).join('')}${String(t.nothingToCheck).padStart(18)}`);
   }
   console.log(`\n${'slot'.padEnd(20)}${['runs', 'fail', 'error', 'fail%', 'mean'].map((h) => h.padStart(7)).join('')}`);
   for (const [name, t] of Object.entries(s.bySlot)) {

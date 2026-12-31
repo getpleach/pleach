@@ -71,7 +71,10 @@ test('stats: runs by trigger and by slot; a failed agent run is a Stop hook bloc
   const s = JSON.parse(r.stdout);
   assert.strictEqual(s.runs, 2);
   assert.strictEqual(s.stopHookBlocks, 1);
-  assert.deepStrictEqual(s.byTrigger, { agent: { runs: 1, pass: 0, fail: 1, error: 0 }, 'pre-commit': { runs: 1, pass: 1, fail: 0, error: 0 } });
+  assert.deepStrictEqual(s.byTrigger, {
+    agent: { runs: 1, pass: 0, fail: 1, error: 0, nothingToCheck: 0 },
+    'pre-commit': { runs: 1, pass: 1, fail: 0, error: 0, nothingToCheck: 0 },
+  });
   assert.deepStrictEqual({ ...s.bySlot.format, meanMs: 0 }, { runs: 2, pass: 2, fail: 0, error: 0, meanMs: 0 });
   assert.strictEqual(s.bySlot['unit-tests'].fail, 1);
   const text = pleach(dir, ['stats']).stdout;
@@ -88,7 +91,7 @@ test('stats: no history yet, and unreadable lines are skipped', () => {
   assert.match(r.stdout, /no runs recorded yet/);
   assert.strictEqual(pleach(dir, ['stats', '--bogus']).status, 2);
   const s = summarize([{ trigger: 'ci', outcome: 'error', slots: { sast: ['error', 10] } }]);
-  assert.deepStrictEqual(s.byTrigger.ci, { runs: 1, pass: 0, fail: 0, error: 1 });
+  assert.deepStrictEqual(s.byTrigger.ci, { runs: 1, pass: 0, fail: 0, error: 1, nothingToCheck: 0 });
   assert.strictEqual(s.stopHookBlocks, 0);
   const agent = (slots) => summarize([{ trigger: 'agent', outcome: 'error', slots }]).stopHookBlocks;
   assert.strictEqual(agent({ sast: ['error', 10] }), 0);
@@ -103,4 +106,33 @@ test('stats: no history yet, and unreadable lines are skipped', () => {
   fs.appendFileSync(path.join(dir, '.pleach', 'reports', 'history.jsonl'), 'not json\n');
   const json = JSON.parse(pleach(dir, ['stats', '--format', 'json']).stdout);
   assert.deepStrictEqual([json.runs, json.skipped], [1, 1]);
+});
+
+test('stats: runs that checked nothing are counted under nothing to check, not pass (#143)', () => {
+  const dir = project();
+  // Clean working tree: verify --changed-only runs no slots.
+  assert.strictEqual(pleach(dir, ['verify', '--changed-only'], { PLEACH_TRIGGER: 'agent' }).status, 0);
+  assert.strictEqual(pleach(dir, ['verify', '--changed-only'], { PLEACH_TRIGGER: 'agent' }).status, 0);
+  // Real passing and failing runs after a change.
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
+  assert.strictEqual(pleach(dir, ['verify', '--changed-only'], { PLEACH_TRIGGER: 'agent' }).status, 0);
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'pleach.json'), 'utf8'));
+  config.slots['unit-tests'] = slot(1, 'unit-tests');
+  fs.writeFileSync(path.join(dir, 'pleach.json'), JSON.stringify(config));
+  assert.strictEqual(pleach(dir, ['verify', '--changed-only'], { PLEACH_TRIGGER: 'agent' }).status, 1);
+
+  const json = JSON.parse(pleach(dir, ['stats', '--format', 'json']).stdout);
+  assert.deepStrictEqual(json.byTrigger.agent, { runs: 4, pass: 1, fail: 1, error: 0, nothingToCheck: 2 });
+  assert.strictEqual(json.stopHookBlocks, 1);
+  const text = pleach(dir, ['stats']).stdout;
+  assert.match(text, /trigger\s+runs\s+pass\s+fail\s+error\s+nothing to check/);
+  assert.match(text, /agent\s+4\s+1\s+1\s+0\s+2/);
+
+  // Historical lines: only pass with empty slots counts as nothingToCheck; fail/error with empty slots stay fail/error.
+  const past = summarize([
+    { trigger: 'agent', outcome: 'pass', slots: {} },
+    { trigger: 'agent', outcome: 'fail', slots: {} },
+    { trigger: 'agent', outcome: 'error', slots: {} },
+  ]);
+  assert.deepStrictEqual(past.byTrigger.agent, { runs: 3, pass: 0, fail: 1, error: 1, nothingToCheck: 1 });
 });

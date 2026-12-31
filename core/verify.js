@@ -311,7 +311,11 @@ function printText(run, root) {
   // The value is not printed: whoever lost it should read AGENTS.md again.
   if (run.canary?.reason) printWarning(`canary not checked`, [run.canary.reason]);
   if (run.canary?.commits.length) printWarning(`commits since ${base.slice(0, 7)} without the ${run.canary.trailer} trailer AGENTS.md asks for (instructions lost?)`, run.canary.commits.map((c) => `${c.commit.slice(0, 7)}  ${c.subject}`));
-  console.log(`\nverify: ${run.result.outcome} (exit ${run.result.exitCode})`);
+  const ranAny = run.slots.some((s) => s.outcome !== 'not-run');
+  const summary = run.result.outcome === 'pass' && !ranAny
+    ? (run.slots.some((s) => s.changedOnly === 'unchanged') ? 'nothing changed, nothing checked' : 'nothing checked')
+    : run.result.outcome;
+  console.log(`\nverify: ${summary} (exit ${run.result.exitCode})`);
 }
 
 function trigger(env) {
