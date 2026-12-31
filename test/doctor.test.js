@@ -2,6 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { project } = require('./helpers');
@@ -224,4 +225,60 @@ test('doctor: gates without an owner in CODEOWNERS are information, with the lin
   assert.match(doctor(dir).stdout, /gives no owner to: .*\/\*\*\/\*\.feature\n/);
   fs.appendFileSync(path.join(dir, '.github', 'CODEOWNERS'), '*.feature @specs\n');
   assert.match(doctor(dir).stdout, /ok {2}\/\*\*\/\*\.feature {7}@specs\n/);
+});
+
+test('doctor: reports on-demand slot last-passed status from history.jsonl without failing exit code (#174)', () => {
+  const dir = project({
+    mutation: { status: 'native', required: true, run: 'on-demand', command: 'node slot.js 0 .pleach/reports/mutation.json', report: { format: 'json' } },
+    dependencies: { status: 'generic', required: true, run: 'on-demand', command: 'node slot.js 0 .pleach/reports/dependencies.sarif', report: { format: 'sarif' } },
+  });
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.strictEqual(install(dir).status, 0);
+
+  // No history yet: informational notice (--), exit 0.
+  let r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /-- {2}mutation {12}native {4}node \(on demand: never passed; run verify --slot mutation\)/);
+  assert.match(r.stdout, /-- {2}dependencies {8}generic {3}node \(on demand: never passed; run verify --slot dependencies\)/);
+
+  // History with only a failed run still shows never passed; passing runs show factual age from the newest pass.
+  const history = path.join(dir, '.pleach', 'reports', 'history.jsonl');
+  fs.mkdirSync(path.dirname(history), { recursive: true });
+  const daysAgo = (d) => new Date(Date.now() - d * 864e5 - 60_000).toISOString();
+  fs.writeFileSync(history, [
+    'not json',
+    JSON.stringify({ startedAt: daysAgo(1), slots: { mutation: ['fail', 100] } }),
+    JSON.stringify({ startedAt: daysAgo(10), slots: { dependencies: ['pass', 200] } }),
+    JSON.stringify({ startedAt: daysAgo(3), slots: { dependencies: ['pass', 200] } }),
+  ].join('\n') + '\n');
+  r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /-- {2}mutation {12}native {4}node \(on demand: never passed; run verify --slot mutation\)/);
+  assert.match(r.stdout, /ok {2}dependencies {8}generic {3}node \(on demand: last passed 3 days ago; verify --slot dependencies\)/);
+
+  fs.appendFileSync(history, [
+    JSON.stringify({ startedAt: new Date().toISOString(), slots: { mutation: ['pass', 100] } }),
+    JSON.stringify({ startedAt: daysAgo(1), slots: { dependencies: ['pass', 200] } }),
+  ].join('\n') + '\n');
+  r = doctor(dir);
+  assert.strictEqual(r.status, 0, r.stdout);
+  assert.match(r.stdout, /ok {2}mutation {12}native {4}node \(on demand: last passed today; verify --slot mutation\)/);
+  assert.match(r.stdout, /ok {2}dependencies {8}generic {3}node \(on demand: last passed 1 day ago; verify --slot dependencies\)/);
+});
+
+test('doctor: checks gitleaks on PATH when secrets uses gitleaks-scan.js (#174)', () => {
+  const dir = project({
+    secrets: { status: 'generic', command: 'node "$PLEACH_BINDINGS/gitleaks-scan.js" .pleach/reports/secrets.sarif', report: { format: 'sarif' } },
+  });
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Agents\n');
+  assert.strictEqual(install(dir).status, 0);
+  const fakeBin = fs.mkdtempSync(path.join(os.tmpdir(), 'pleach-bin-'));
+  fs.symlinkSync(process.execPath, path.join(fakeBin, 'node'));
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin', 'pleach.js'), 'doctor', dir], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${fakeBin}:/usr/bin:/bin` },
+  });
+  assert.strictEqual(r.status, 1, r.stdout || r.stderr);
+  assert.match(r.stdout, /!! {2}secrets {13}generic {3}gitleaks not found on PATH/);
+  assert.match(r.stdout, /1 to fix \(exit 1\)/);
 });

@@ -47,16 +47,15 @@ for (const name of LANGUAGE_SLOTS) {
   slots[name] = slot ?? { status: 'empty' };
   if (hint) hints[name] = hint;
 }
-// Language-agnostic tools, called from PATH.
-const scan = fs.existsSync(path.join(project, 'src')) ? 'src' : '.';
+// Language-agnostic tools, called from PATH. Both scan the full repository, skipping gitignored files (#174).
 slots.secrets = {
   status: 'generic',
-  command: `gitleaks dir ${scan} --config "$PLEACH_BINDINGS/gitleaks.toml" --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif`,
+  command: 'node "$PLEACH_BINDINGS/gitleaks-scan.js" .pleach/reports/secrets.sarif',
   report: { format: 'sarif' },
 };
 slots.sast = {
   status: 'generic',
-  command: `semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif ${scan}`,
+  command: 'semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif .',
   report: { format: 'sarif' },
 };
 

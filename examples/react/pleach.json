@@ -29,12 +29,12 @@
     },
     "secrets": {
       "status": "generic",
-      "command": "gitleaks dir src --config \"$PLEACH_BINDINGS/gitleaks.toml\" --no-banner --exit-code 1 --report-format sarif --report-path .pleach/reports/secrets.sarif",
+      "command": "node \"$PLEACH_BINDINGS/gitleaks-scan.js\" .pleach/reports/secrets.sarif",
       "report": { "format": "sarif" }
     },
     "sast": {
       "status": "generic",
-      "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif src",
+      "command": "semgrep scan --config p/default --metrics=off --error --sarif --output .pleach/reports/sast.sarif .",
       "report": { "format": "sarif" }
     },
     "executable-spec": {
